@@ -94,11 +94,12 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
     private fun setupWebView(readerable: Boolean) {
         val progressBar = findViewById<LinearLayout>(R.id.reader_progress)
         val webView = findViewById<ObservableWebView>(R.id.webView)
-        webView.loadUrl("about:blank")
-
-        if (readerable) {
-            webView.settings.javaScriptEnabled = false
-            webView.settings.domStorageEnabled = true
+        // Page scripts must run during parsing. Reader view waits for extraction instead.
+        webView.settings.apply {
+            javaScriptEnabled = !readerable
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
         }
 
         readabilityDoneOnce = false
@@ -124,15 +125,15 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
 
-                webView.settings.javaScriptEnabled = true
                 if (readerable && !readabilityDoneOnce) {
+                    webView.settings.javaScriptEnabled = true
                     val js = context.resources.openRawResource(R.raw.readability)
                         .bufferedReader().use { it.readText() }
                     view?.evaluateJavascript(js, null)
+                    readabilityDoneOnce = true
                 }
 
                 progressBar.visibility = GONE
-                readabilityDoneOnce = true
             }
         }
 

@@ -12,6 +12,11 @@ import androidx.core.net.toUri
 import androidx.core.graphics.drawable.toDrawable
 
 class BrowserLauncherActivity : AppCompatActivity() {
+    private fun isWebLink(link: String): Boolean {
+        val uri = link.toUri()
+        return (uri.scheme == "https" || uri.scheme == "http") && !uri.host.isNullOrBlank()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
@@ -20,7 +25,7 @@ class BrowserLauncherActivity : AppCompatActivity() {
         supportActionBar?.hide()
         Log.d("RssWidgetProvider", "BrowserLauncherActivity onCreate called.")
         val link = intent.getStringExtra("EXTRA_LINK")
-        if(link.isNullOrEmpty()) return
+        if (link.isNullOrEmpty()) return
 
         val appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
         if(appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
@@ -40,6 +45,11 @@ class BrowserLauncherActivity : AppCompatActivity() {
     }
 
     fun openInternal(appWidgetId: Int, link: String, readerable: Boolean) {
+        // This exported activity can also receive URLs from outside the widget.
+        if (!isWebLink(link)) {
+            finish()
+            return
+        }
         val bottomSheetWebView = BottomSheetWebView(this, this, readerable)
         bottomSheetWebView.showWithUrl(link)
     }

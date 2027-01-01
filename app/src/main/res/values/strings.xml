@@ -34,6 +34,8 @@
     <string name="loading">Loading...</string>
     <string name="no_articles">No articles found</string>
     <string name="feed_load_error">Couldn\'t load feed (%1$s)\nTap refresh to retry.</string>
+    <string name="feed_load_error_battery_saver">Couldn\'t load feed\nBattery Saver blocked background updates. Open HomeFeed to refresh.</string>
+    <string name="feed_load_error_background_restricted">Couldn\'t load feed\nBackground data is restricted. Open HomeFeed to refresh.</string>
     <string name="dim_read_items">Dim read items</string>
     <string name="show_header_bar">Show Header</string>
     <string name="add_feed">Add Feed</string>

@@ -337,7 +337,7 @@ class RssWidgetConfigureActivity : Activity() {
                 themeMode = themeMode,
                 compactMode = switchCompactMode.isChecked,
                 feedColors = feedColors.toMap(),
-                lastUpdated = oldPrefs.lastUpdated,
+                lastUpdated = 0L,
                 fontFamily = selectedFontFamily,
                 titleColor = selectedTitleColor,
                 descColor = selectedDescColor,

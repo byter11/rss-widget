@@ -2,6 +2,8 @@ package com.byterdevs.rsswidget
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.net.ConnectivityManager
+import android.os.PowerManager
 import android.util.Log
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -120,8 +122,27 @@ class RssWidgetUpdateWorker(
             FeedFetchResult(items)
         } catch (e: Exception) {
             Log.e("RssWidgetUpdateWorker", "Error fetching $rssUrl: $e")
-            FeedFetchResult(emptyList(), describeFeedError(e))
+            FeedFetchResult(
+                emptyList(),
+                describeFeedError(
+                    e,
+                    isPowerSaveModeActive(),
+                    isBackgroundDataRestricted()
+                )
+            )
         }
+    }
+
+    private fun isPowerSaveModeActive(): Boolean {
+        val powerManager = applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        return powerManager?.isPowerSaveMode == true
+    }
+
+    private fun isBackgroundDataRestricted(): Boolean {
+        val connectivityManager =
+            applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        return connectivityManager?.restrictBackgroundStatus ==
+                ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
     }
 
     private fun fetchFeedWithRetry(
@@ -237,18 +258,27 @@ class RssWidgetUpdateWorker(
             return trimmed
         }
 
-        fun describeFeedError(e: Exception): String {
+        const val ERROR_BATTERY_SAVER = "battery saver"
+        const val ERROR_BACKGROUND_RESTRICTED = "background data restricted"
+
+        fun describeFeedError(
+            e: Exception,
+            batterySaverActive: Boolean = false,
+            backgroundDataRestricted: Boolean = false
+        ): String {
+            val statusMatch = Regex("""^HTTP (\d{3})""").find(e.message.orEmpty())
+            if (statusMatch != null) {
+                return "HTTP ${statusMatch.groupValues[1]}"
+            }
+            if (e is SocketTimeoutException) return "timeout"
+            if (e is UnknownHostException || e is IOException) {
+                if (batterySaverActive) return ERROR_BATTERY_SAVER
+                if (backgroundDataRestricted) return ERROR_BACKGROUND_RESTRICTED
+            }
             return when (e) {
-                is SocketTimeoutException -> "timeout"
                 is UnknownHostException -> "no connection"
-                else -> {
-                    val statusMatch = Regex("""^HTTP (\d{3})""").find(e.message.orEmpty())
-                    when {
-                        statusMatch != null -> "HTTP ${statusMatch.groupValues[1]}"
-                        e is IOException -> "network error"
-                        else -> "invalid feed"
-                    }
-                }
+                is IOException -> "network error"
+                else -> "invalid feed"
             }
         }
 

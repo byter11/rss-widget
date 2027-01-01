@@ -168,4 +168,28 @@ class SyncContentTest {
             RssWidgetUpdateWorker.resolveArticleSource("not a url", "Fallback Feed", false)
         )
     }
+
+    @Test
+    fun testDescribeFeedErrorBatterySaver() {
+        val error = UnknownHostException("rss.nytimes.com")
+        assertEquals(
+            RssWidgetUpdateWorker.ERROR_BATTERY_SAVER,
+            RssWidgetUpdateWorker.describeFeedError(error, batterySaverActive = true)
+        )
+        assertEquals(
+            "HTTP 403",
+            RssWidgetUpdateWorker.describeFeedError(IOException("HTTP 403 for url"), batterySaverActive = true)
+        )
+    }
+
+    @Test
+    fun testDescribeFeedErrorBackgroundDataRestricted() {
+        assertEquals(
+            RssWidgetUpdateWorker.ERROR_BACKGROUND_RESTRICTED,
+            RssWidgetUpdateWorker.describeFeedError(
+                UnknownHostException("example.com"),
+                backgroundDataRestricted = true
+            )
+        )
+    }
 }

@@ -17,119 +17,105 @@
             <FrameLayout
                 android:id="@+id/sheet_header"
                 android:layout_width="match_parent"
-                android:layout_height="32dp">
+                android:layout_height="56dp">
 
                 <com.google.android.material.bottomsheet.BottomSheetDragHandleView
                     android:id="@+id/drag_handle"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_height="20dp"
+                    android:layout_gravity="top"
                     android:background="#00FFFFFF" />
 
                 <LinearLayout
-                    android:id="@+id/toolbar_start"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:layout_gravity="start|center_vertical"
+                    android:id="@+id/sheet_toolbar"
+                    android:layout_width="match_parent"
+                    android:layout_height="36dp"
+                    android:layout_gravity="bottom"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="2dp">
+                    android:orientation="horizontal">
 
                     <ImageButton
                         android:id="@+id/btn_back"
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/back"
-                        android:padding="5dp"
+                        android:padding="6dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_arrow_back"
                         android:tint="?android:attr/textColorPrimary" />
 
                     <ImageButton
                         android:id="@+id/btn_refresh"
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/refresh"
-                        android:padding="5dp"
+                        android:padding="6dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_refresh"
                         android:tint="?android:attr/textColorPrimary" />
 
                     <ImageButton
                         android:id="@+id/btn_open_browser"
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/open_in_browser"
-                        android:padding="5dp"
+                        android:padding="6dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_language"
                         android:tint="?android:attr/textColorPrimary" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/sheet_actions"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:layout_gravity="end|center_vertical"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingEnd="2dp">
 
                     <ImageButton
                         android:id="@+id/btn_reader"
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/reader_mode"
-                        android:padding="5dp"
+                        android:padding="6dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_book"
                         android:tint="?android:attr/textColorPrimary" />
 
                     <ImageButton
                         android:id="@+id/btn_invert"
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/invert_colors"
-                        android:padding="5dp"
+                        android:padding="6dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_invert_colors"
                         android:tint="?android:attr/textColorPrimary" />
 
                     <ImageButton
                         android:id="@+id/btn_bookmark"
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/bookmark_article"
-                        android:padding="5dp"
+                        android:padding="6dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_bookmark_outline"
                         android:tint="?android:attr/textColorPrimary" />
 
                     <ImageButton
                         android:id="@+id/btn_share"
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/share_article"
-                        android:padding="5dp"
+                        android:padding="6dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_share"
-                        android:tint="?android:attr/textColorPrimary" />
-
-                    <ImageButton
-                        android:id="@+id/btn_more"
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
-                        android:background="@android:color/transparent"
-                        android:contentDescription="@string/more_options"
-                        android:padding="5dp"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/ic_more_vert"
                         android:tint="?android:attr/textColorPrimary" />
                 </LinearLayout>
             </FrameLayout>

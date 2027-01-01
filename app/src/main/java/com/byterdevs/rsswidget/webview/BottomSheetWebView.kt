@@ -49,9 +49,6 @@ class BottomSheetWebView(
     private lateinit var mBookmarkButton: ImageButton
     private lateinit var mReaderButton: ImageButton
     private lateinit var mInvertButton: ImageButton
-    private var mSourceHost: String? = null
-    private var mSourceUrl: String? = null
-    private var mAllowSameSiteNavigation = false
     private lateinit var mProgressBar: LinearLayout
 
     init {
@@ -139,19 +136,6 @@ class BottomSheetWebView(
         }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                val url = request?.url ?: return false
-                if (url.scheme == "http" || url.scheme == "https") {
-                    if (shouldKeepNavigationInWebView(mAllowSameSiteNavigation, mSourceHost, url.host)) {
-                        return false
-                    }
-                    val context = view?.context ?: return false
-                    try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, url))
-                    } catch (e: ActivityNotFoundException) {
-                        // no app available to open the link
-                    }
-                    return true
-                }
                 return false
             }
 
@@ -221,7 +205,6 @@ class BottomSheetWebView(
 
         mReaderButton.setOnClickListener { toggleReaderMode() }
         mInvertButton.setOnClickListener { toggleInvertColors() }
-        findViewById<ImageButton>(R.id.btn_more).setOnClickListener { showMoreMenu() }
         updateControlStates()
     }
 
@@ -301,27 +284,6 @@ class BottomSheetWebView(
         webView.evaluateJavascript(js, null)
     }
 
-    private fun showMoreMenu() {
-        val popup = PopupMenu(context, findViewById(R.id.btn_more))
-        popup.menu.add(0, MENU_OPEN_SOURCE, 0, R.string.open_source_site)
-        popup.setOnMenuItemClickListener { item ->
-            if (item.itemId == MENU_OPEN_SOURCE) {
-                openSourceSite()
-                true
-            } else {
-                false
-            }
-        }
-        popup.show()
-    }
-
-    private fun openSourceSite() {
-        val sourceUrl = mSourceUrl ?: return
-        mAllowSameSiteNavigation = true
-        mProgressBar.visibility = VISIBLE
-        findViewById<ObservableWebView>(R.id.webView).loadUrl(sourceUrl)
-    }
-
     private fun updateControlStates() {
         if (::mReaderButton.isInitialized) {
             mReaderButton.alpha = if (mReaderModeEnabled) 1f else 0.5f
@@ -374,10 +336,6 @@ class BottomSheetWebView(
         if (mArticleBookmark == null) {
             mArticleBookmark = Bookmark(title = url, link = url)
         }
-        val uri = Uri.parse(url)
-        mSourceHost = uri.host
-        mSourceUrl = "${uri.scheme}://${uri.authority}/"
-        mAllowSameSiteNavigation = false
         findViewById<ObservableWebView>(R.id.webView).loadUrl(url)
         mBottomSheetDialog.show()
         updateBookmarkIcon()
@@ -396,9 +354,5 @@ class BottomSheetWebView(
         (parent as? ViewGroup)?.removeView(this)
         mBottomSheetDialog.dismiss()
         mDismissed = true
-    }
-
-    companion object {
-        private const val MENU_OPEN_SOURCE = 1
     }
 }

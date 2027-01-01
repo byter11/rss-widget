@@ -112,4 +112,8 @@
     <string name="cross_site_warning_title">Leave this site?</string>
     <string name="cross_site_warning_message">You are about to open %1$s from %2$s. Only continue if you trust this link.</string>
     <string name="open_here">Open here</string>
+    <string name="widget_logs">Show widget logs</string>
+    <string name="widget_logs_title">Widget logs</string>
+    <string name="widget_logs_title_for">%1$s logs</string>
+    <string name="widget_logs_empty">No logs from the last refresh.</string>
 </resources>

@@ -73,6 +73,18 @@
                     android:alpha="0.7" />
 
                 <ImageButton
+                    android:id="@+id/btn_debug"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/widget_logs"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_debug"
+                    android:alpha="0.7" />
+
+                <ImageButton
                     android:id="@+id/btn_bookmarks"
                     android:layout_width="32dp"
                     android:layout_height="32dp"

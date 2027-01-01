@@ -45,6 +45,10 @@
             android:name=".RssWidgetConfigureActivity"
             android:exported="true"
         />
+        <activity
+            android:name=".RssWidgetLogsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.RSSWidget" />
         <provider
             android:name=".widget.WidgetThumbnailProvider"
             android:authorities="${applicationId}.widgetthumbnails"

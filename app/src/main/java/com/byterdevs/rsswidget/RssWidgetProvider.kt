@@ -56,6 +56,9 @@ class RssWidgetProvider : AppWidgetProvider() {
 
             // Clear cached images
             RssWidgetUpdateWorker.clearAllImagesForWidget(context, appWidgetId)
+
+            // Clear logs
+            WidgetLogStore.clear(context, appWidgetId)
         }
     }
 
@@ -283,6 +286,18 @@ class RssWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
             )
             views.setOnClickPendingIntent(R.id.btn_settings, settingsPendingIntent)
+
+            views.setViewVisibility(R.id.btn_debug, if (showHeader) android.view.View.VISIBLE else android.view.View.GONE)
+            val logsIntent = Intent(context, RssWidgetLogsActivity::class.java).apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            }
+            val logsPendingIntent = PendingIntent.getActivity(
+                context,
+                appWidgetId + 400000,
+                logsIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.btn_debug, logsPendingIntent)
 
             ThemeUtils.applyThemeToWidget(context, views, prefs.themeMode)
 

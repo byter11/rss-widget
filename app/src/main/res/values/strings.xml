@@ -86,4 +86,19 @@
     <string name="bold_titles">Bold article titles</string>
     <string name="feed_title_as_source">Use feed title as article source</string>
     <string name="use_24_hour_time">Use 24-hour time</string>
+    <string name="backup_feeds">Backup feeds</string>
+    <string name="restore_feeds">Restore feeds</string>
+    <string name="backup_success">Feed backup saved</string>
+    <string name="restore_success">Feeds restored</string>
+    <string name="backup_failed">Could not save backup</string>
+    <string name="restore_failed">Could not restore backup</string>
+    <string name="bookmarks_filter">Filter bookmarks</string>
+    <string name="bookmarks_show">Showing bookmarks</string>
+    <string name="bookmarks_hide">Showing all articles</string>
+    <string name="no_bookmarks">No bookmarked articles</string>
+    <string name="share_article">Share article</string>
+    <string name="bookmark_article">Bookmark article</string>
+    <string name="bookmark_added">Bookmarked</string>
+    <string name="bookmark_removed">Bookmark removed</string>
+    <string name="share_via">Share article via</string>
 </resources>

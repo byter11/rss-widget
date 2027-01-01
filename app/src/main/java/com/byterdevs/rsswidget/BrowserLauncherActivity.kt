@@ -50,7 +50,17 @@ class BrowserLauncherActivity : AppCompatActivity() {
             finish()
             return
         }
-        val bottomSheetWebView = BottomSheetWebView(this, this, readerable)
+        val date = if (intent.hasExtra("EXTRA_DATE")) intent.getLongExtra("EXTRA_DATE", 0L) else null
+        val bookmark = Bookmark(
+            title = intent.getStringExtra("EXTRA_TITLE") ?: link,
+            link = link,
+            description = intent.getStringExtra("EXTRA_DESCRIPTION").orEmpty(),
+            source = intent.getStringExtra("EXTRA_SOURCE").orEmpty(),
+            date = date,
+            image = intent.getStringExtra("EXTRA_IMAGE"),
+            feedUrl = intent.getStringExtra("EXTRA_FEED_URL").orEmpty()
+        )
+        val bottomSheetWebView = BottomSheetWebView(this, this, readerable, bookmark, appWidgetId)
         bottomSheetWebView.showWithUrl(link)
     }
 

@@ -81,22 +81,46 @@ class RssRemoteViewsFactory(
         val db = com.byterdevs.rsswidget.room.RssDatabase.getInstance(context)
         val dao = db.rssItemDao()
         try {
-            val entities = dao.getItemsForWidget(appWidgetId)
-            val filteredEntities = if (prefs.readFilterMode == ReadFilterMode.HIDE) {
-                entities.filter { !ReadItemsStore.isRead(context, appWidgetId, it.link) }
+            val loadedItems = if (prefs.bookmarksOnly) {
+                val bookmarks = BookmarkStore.getBookmarks(context).map { bookmark ->
+                    RssItem(
+                        title = bookmark.title.ifBlank { bookmark.link },
+                        description = bookmark.description,
+                        link = bookmark.link,
+                        date = bookmark.date?.let { d -> Date(d) },
+                        source = bookmark.source,
+                        image = bookmark.image,
+                        feedUrl = bookmark.feedUrl
+                    )
+                }
+                val filteredBookmarks = if (prefs.readFilterMode == ReadFilterMode.HIDE) {
+                    bookmarks.filter { !ReadItemsStore.isRead(context, appWidgetId, it.link) }
+                } else {
+                    bookmarks
+                }
+                if (filteredBookmarks.isEmpty()) {
+                    listOf(RssItem(title = context.getString(R.string.no_bookmarks), description = "", link = ""))
+                } else {
+                    filteredBookmarks
+                }
             } else {
-                entities
-            }
-            val loadedItems = filteredEntities.map {
-                RssItem(
-                    title = it.title,
-                    description = it.description,
-                    link = it.link,
-                    date = it.date?.let { d -> Date(d) },
-                    source = it.source,
-                    image = it.image,
-                    feedUrl = it.feedUrl
-                )
+                val entities = dao.getItemsForWidget(appWidgetId)
+                val filteredEntities = if (prefs.readFilterMode == ReadFilterMode.HIDE) {
+                    entities.filter { !ReadItemsStore.isRead(context, appWidgetId, it.link) }
+                } else {
+                    entities
+                }
+                filteredEntities.map {
+                    RssItem(
+                        title = it.title,
+                        description = it.description,
+                        link = it.link,
+                        date = it.date?.let { d -> Date(d) },
+                        source = it.source,
+                        image = it.image,
+                        feedUrl = it.feedUrl
+                    )
+                }
             }
             withContext(Dispatchers.Main) {
                 Log.d("RssRemoteViewsFactory", "Loaded ${loadedItems.size} items")
@@ -142,6 +166,17 @@ class RssRemoteViewsFactory(
         if (position >= items.size) return getLoadingView()
         Log.d("RssRemoteViewsFactory", "getViewAt: pos=$position, compact=${prefs.compactMode}")
         val item = items[position]
+        if (item.link.isBlank()) {
+            val placeholder = RemoteViews(context.packageName, if (prefs.compactMode) R.layout.widget_rss_item_compact else R.layout.widget_rss_item)
+            placeholder.setTextViewText(R.id.item_title, item.title)
+            placeholder.setTextColor(R.id.item_title, prefs.titleColor ?: getThemedContextForWidget(context, prefs.themeMode).getColorResCompat(android.R.attr.colorForeground))
+            placeholder.setViewVisibility(R.id.item_description, android.view.View.GONE)
+            placeholder.setViewVisibility(R.id.item_image, android.view.View.GONE)
+            placeholder.setViewVisibility(R.id.item_date, android.view.View.GONE)
+            placeholder.setViewVisibility(R.id.item_source, android.view.View.GONE)
+            placeholder.setViewVisibility(R.id.item_color_bar, android.view.View.GONE)
+            return placeholder
+        }
         val layoutRes = if (prefs.compactMode) {
             if (prefs.imageOnRight) R.layout.widget_rss_item_compact_right else R.layout.widget_rss_item_compact
         } else {
@@ -240,6 +275,12 @@ class RssRemoteViewsFactory(
         val fillInIntent = Intent()
         fillInIntent.data = item.link.toUri()
         fillInIntent.putExtra("EXTRA_LINK", item.link)
+        fillInIntent.putExtra("EXTRA_TITLE", item.title)
+        fillInIntent.putExtra("EXTRA_DESCRIPTION", item.description)
+        fillInIntent.putExtra("EXTRA_SOURCE", item.source)
+        fillInIntent.putExtra("EXTRA_FEED_URL", item.feedUrl)
+        fillInIntent.putExtra("EXTRA_IMAGE", item.image)
+        item.date?.let { fillInIntent.putExtra("EXTRA_DATE", it.time) }
         fillInIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
         views.setOnClickFillInIntent(R.id.item_title, fillInIntent)
         views.setOnClickFillInIntent(R.id.item_description, fillInIntent)

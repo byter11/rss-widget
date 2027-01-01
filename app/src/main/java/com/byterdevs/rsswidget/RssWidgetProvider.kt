@@ -30,7 +30,9 @@ class RssWidgetProvider : AppWidgetProvider() {
         Log.d("RssWidgetProvider", "onUpdate: ids=${appWidgetIds.joinToString()}")
         for (appWidgetId in appWidgetIds) {
             updateAppWidget(context, appWidgetManager, appWidgetId)
-            scheduleWidgetWork(context, appWidgetId)
+            if (context.getWidgetPrefs(appWidgetId).urls.isNotEmpty()) {
+                enqueuePeriodicUpdate(context, appWidgetId)
+            }
         }
     }
 

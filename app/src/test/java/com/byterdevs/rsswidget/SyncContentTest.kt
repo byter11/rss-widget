@@ -140,4 +140,12 @@ class SyncContentTest {
         assertEquals("network error", RssWidgetUpdateWorker.describeFeedError(IOException("connection reset")))
         assertEquals("invalid feed", RssWidgetUpdateWorker.describeFeedError(IllegalArgumentException("bad xml")))
     }
+
+    @Test
+    fun testExtractFirstImageUrl() {
+        val html = """<p>No image first</p><img src="https://cdn.example.com/photo.jpg" alt="x">"""
+        assertEquals("https://cdn.example.com/photo.jpg", RssWidgetUpdateWorker.extractFirstImageUrl(html))
+        assertNull(RssWidgetUpdateWorker.extractFirstImageUrl(null))
+        assertNull(RssWidgetUpdateWorker.extractFirstImageUrl("<p>No image</p>"))
+    }
 }

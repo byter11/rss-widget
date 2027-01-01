@@ -109,4 +109,7 @@
     <string name="reader_mode">Reader mode</string>
     <string name="invert_colors">Invert colors</string>
     <string name="more_options">More options</string>
+    <string name="cross_site_warning_title">Leave this site?</string>
+    <string name="cross_site_warning_message">You are about to open %1$s from %2$s. Only continue if you trust this link.</string>
+    <string name="open_here">Open here</string>
 </resources>

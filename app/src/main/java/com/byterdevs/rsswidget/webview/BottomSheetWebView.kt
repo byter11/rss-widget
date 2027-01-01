@@ -2,6 +2,7 @@ package com.byterdevs.rsswidget.webview
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.res.Configuration
@@ -12,6 +13,7 @@ import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ContextThemeWrapper
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -49,6 +51,9 @@ class BottomSheetWebView(
     private var mInvertColors = false
     private var mArticleBookmark: Bookmark? = bookmark
     private val mAppWidgetId = appWidgetId
+    private var mSourceHost: String? = null
+    private var mAllowedCrossSiteUrl: String? = null
+    private var mCrossSiteDialogShowing = false
     private lateinit var mBookmarkButton: ImageButton
     private lateinit var mReaderButton: ImageButton
     private lateinit var mInvertButton: ImageButton
@@ -145,7 +150,19 @@ class BottomSheetWebView(
         }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                return false
+                val url = request?.url ?: return false
+                if (url.scheme != "http" && url.scheme != "https") return false
+                val urlString = url.toString()
+                if (mAllowedCrossSiteUrl == urlString) {
+                    mAllowedCrossSiteUrl = null
+                    return false
+                }
+                val currentHost = view?.url?.let { Uri.parse(it).host } ?: mSourceHost
+                if (isSameSiteHost(currentHost, url.host)) {
+                    return false
+                }
+                showCrossSiteWarning(url, currentHost, view)
+                return true
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
@@ -182,6 +199,41 @@ class BottomSheetWebView(
                 mCurrentWebViewScrollY = currentVerticalScroll
             }
         }
+    }
+
+    private fun showCrossSiteWarning(url: Uri, currentHost: String?, webView: WebView?) {
+        if (mCrossSiteDialogShowing) return
+        mCrossSiteDialogShowing = true
+        val targetHost = url.host ?: url.toString()
+        AlertDialog.Builder(ContextThemeWrapper(context, R.style.Theme_RSSWidget))
+            .setTitle(R.string.cross_site_warning_title)
+            .setMessage(
+                context.getString(
+                    R.string.cross_site_warning_message,
+                    targetHost,
+                    currentHost ?: "this site"
+                )
+            )
+            .setPositiveButton(R.string.open_here) { _, _ ->
+                mCrossSiteDialogShowing = false
+                mAllowedCrossSiteUrl = url.toString()
+                webView?.loadUrl(url.toString())
+            }
+            .setNeutralButton(R.string.open_in_browser) { _, _ ->
+                mCrossSiteDialogShowing = false
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, url))
+                } catch (e: ActivityNotFoundException) {
+                    // No browser available
+                }
+            }
+            .setNegativeButton(android.R.string.cancel) { _, _ ->
+                mCrossSiteDialogShowing = false
+            }
+            .setOnCancelListener {
+                mCrossSiteDialogShowing = false
+            }
+            .show()
     }
 
     private fun setupToolbar(activity: Activity) {
@@ -345,6 +397,8 @@ class BottomSheetWebView(
         if (mArticleBookmark == null) {
             mArticleBookmark = Bookmark(title = url, link = url)
         }
+        mSourceHost = Uri.parse(url).host
+        mAllowedCrossSiteUrl = null
         findViewById<ObservableWebView>(R.id.webView).loadUrl(url)
         mBottomSheetDialog.show()
         updateBookmarkIcon()

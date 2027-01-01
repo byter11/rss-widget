@@ -287,7 +287,7 @@ class RssWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.btn_settings, settingsPendingIntent)
 
-            views.setViewVisibility(R.id.btn_debug, if (showHeader) android.view.View.VISIBLE else android.view.View.GONE)
+            views.setViewVisibility(R.id.btn_debug, if (showHeader && prefs.enableLogs) android.view.View.VISIBLE else android.view.View.GONE)
             val logsIntent = Intent(context, RssWidgetLogsActivity::class.java).apply {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
             }

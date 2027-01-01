@@ -1,6 +1,5 @@
 package com.byterdevs.rsswidget
 
-import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.graphics.Color
 import android.os.Bundle
@@ -9,12 +8,23 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class RssWidgetLogsActivity : Activity() {
+class RssWidgetLogsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            val widgetPrefs = applicationContext.getWidgetPrefs(widgetId)
+            delegate.localNightMode = when (widgetPrefs.themeMode) {
+                ThemeMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+                ThemeMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
+                ThemeMode.SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
+        }
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_rss_widget_logs)
 
@@ -22,12 +32,7 @@ class RssWidgetLogsActivity : Activity() {
         val logsView = findViewById<TextView>(R.id.logs_text)
         val titleView = findViewById<TextView>(R.id.logs_title)
 
-        val widgetTitle = if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-            applicationContext.getWidgetPrefs(appWidgetId).title.ifBlank { getString(R.string.app_label) }
-        } else {
-            getString(R.string.app_label)
-        }
-        titleView.text = getString(R.string.widget_logs_title_for, widgetTitle)
+        titleView.text = getString(R.string.widget_logs_title)
 
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
             logsView.text = getString(R.string.widget_logs_empty)

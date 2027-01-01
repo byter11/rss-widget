@@ -663,6 +663,15 @@
                         android:text="@string/use_24_hour_time"
                         android:textAppearance="?attr/textAppearanceBodyLarge" />
 
+                    <!-- Widget Logs Switch -->
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch_enable_logs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingVertical="8dp"
+                        android:text="@string/enable_widget_logs"
+                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+
                     <!-- Max Items to Display Slider -->
                     <com.google.android.material.textview.MaterialTextView
                         android:id="@+id/label_max_items"

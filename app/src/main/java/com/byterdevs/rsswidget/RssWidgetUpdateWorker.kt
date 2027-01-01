@@ -52,11 +52,13 @@ class RssWidgetUpdateWorker(
             }
 
             WidgetLogStore.clear(applicationContext, appWidgetId)
-            WidgetLogStore.info(
-                applicationContext,
-                appWidgetId,
-                if (hardRefresh) "Refresh started (manual)" else "Refresh started"
-            )
+            if (prefs.enableLogs) {
+                WidgetLogStore.info(
+                    applicationContext,
+                    appWidgetId,
+                    if (hardRefresh) "Refresh started (manual)" else "Refresh started"
+                )
+            }
 
             val appWidgetManager = AppWidgetManager.getInstance(applicationContext)
             val db = RssDatabase.getInstance(applicationContext)
@@ -64,7 +66,9 @@ class RssWidgetUpdateWorker(
 
             if (hardRefresh) {
                 Log.d("RssWidgetUpdateWorker", "doWork: clearing items for widget $appWidgetId")
-                WidgetLogStore.info(applicationContext, appWidgetId, "Cleared existing articles")
+                if (prefs.enableLogs) {
+                    WidgetLogStore.info(applicationContext, appWidgetId, "Cleared existing articles")
+                }
                 runBlocking { dao.clearItemsForWidget(appWidgetId) }
                 val currentPrefs = applicationContext.getWidgetPrefs(appWidgetId)
                 if (currentPrefs.lastError != null || currentPrefs.lastUpdated != 0L) {
@@ -515,10 +519,12 @@ class RssWidgetUpdateWorker(
             if (result.error != null && firstError == null) {
                 firstError = result.error
             }
-            if (result.error != null) {
-                WidgetLogStore.error(applicationContext, appWidgetId, "Failed to load $url: ${result.error}")
-            } else {
-                WidgetLogStore.info(applicationContext, appWidgetId, "Fetched ${result.items.size} entries from $url")
+            if (prefs.enableLogs) {
+                if (result.error != null) {
+                    WidgetLogStore.error(applicationContext, appWidgetId, "Failed to load $url: ${result.error}")
+                } else {
+                    WidgetLogStore.info(applicationContext, appWidgetId, "Fetched ${result.items.size} entries from $url")
+                }
             }
             Log.d("RssWidgetUpdateWorker", "Loaded ${result.items.size} articles from $url")
         }
@@ -552,18 +558,20 @@ class RssWidgetUpdateWorker(
             val updatedPrefs = latestPrefs.copy(lastUpdated = now, lastError = null)
             applicationContext.setWidgetPrefs(appWidgetId, updatedPrefs)
 
-            val limitNote = if (allEntities.size > limitedEntities.size) {
-                " (max items: ${prefs.maxItems})"
-            } else ""
-            WidgetLogStore.info(
-                applicationContext,
-                appWidgetId,
-                "Keeping ${limitedEntities.size} of ${allEntities.size} fetched articles$limitNote"
-            )
+            if (prefs.enableLogs) {
+                val limitNote = if (allEntities.size > limitedEntities.size) {
+                    " (max items: ${prefs.maxItems})"
+                } else ""
+                WidgetLogStore.info(
+                    applicationContext,
+                    appWidgetId,
+                    "Keeping ${limitedEntities.size} of ${allEntities.size} fetched articles$limitNote"
+                )
+            }
             Log.i("RssWidgetUpdateWorker", "Loaded ${finalEntities.size} articles for widget $appWidgetId")
         } else {
             Log.w("RssWidgetUpdateWorker", "No entities fetched for widget $appWidgetId")
-            if (firstError == null) {
+            if (firstError == null && prefs.enableLogs) {
                 WidgetLogStore.warn(applicationContext, appWidgetId, "No articles found in feed")
             }
             val latestPrefs = applicationContext.getWidgetPrefs(appWidgetId)

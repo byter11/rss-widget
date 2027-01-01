@@ -70,6 +70,7 @@ class RssWidgetConfigureActivity : Activity() {
     private val switchBoldTitles: MaterialSwitch get() = findViewById(R.id.switch_bold_titles)
     private val switchFeedTitleSource: MaterialSwitch get() = findViewById(R.id.switch_feed_title_source)
     private val switch24HourTime: MaterialSwitch get() = findViewById(R.id.switch_24_hour_time)
+    private val switchEnableLogs: MaterialSwitch get() = findViewById(R.id.switch_enable_logs)
     private val viewTitleColorIndicator: View get() = findViewById(R.id.view_title_color_indicator)
     private val viewDescColorIndicator: View get() = findViewById(R.id.view_desc_color_indicator)
     private val sampleButtonsContainer: LinearLayout get() = findViewById(R.id.sample_buttons_container)
@@ -345,7 +346,8 @@ class RssWidgetConfigureActivity : Activity() {
                 readFilterMode = oldPrefs.readFilterMode,
                 activeHoursStart = selectedActiveHours.first,
                 activeHoursEnd = selectedActiveHours.second,
-                bookmarksOnly = oldPrefs.bookmarksOnly
+                bookmarksOnly = oldPrefs.bookmarksOnly,
+                enableLogs = switchEnableLogs.isChecked
             )
 
             applicationContext.setWidgetPrefs(appWidgetId, prefs)
@@ -639,6 +641,7 @@ class RssWidgetConfigureActivity : Activity() {
         switch24HourTime.isChecked = prefs.use24HourTime
         switchBoldTitles.isChecked = prefs.boldTitles
         switchFeedTitleSource.isChecked = prefs.useFeedTitleAsSource
+        switchEnableLogs.isChecked = prefs.enableLogs
         val intervalIdx = intervalValues.indexOf(prefs.updateInterval)
         updateIntervalSpinner.setSelection(intervalIdx)
         val activeHoursIdx = activeHoursOptions.indexOfFirst {
@@ -718,6 +721,7 @@ data class WidgetPrefs(
     val activeHoursEnd: Int = -1,
     val lastError: String? = null,
     val bookmarksOnly: Boolean = false,
+    val enableLogs: Boolean = true,
 )
 
 fun Context.getWidgetPrefs(appWidgetId: Int): WidgetPrefs {
@@ -770,7 +774,8 @@ fun Context.getWidgetPrefs(appWidgetId: Int): WidgetPrefs {
         activeHoursStart = prefs.getInt(widgetPrefKey(appWidgetId, "active_hours_start"), -1),
         activeHoursEnd = prefs.getInt(widgetPrefKey(appWidgetId, "active_hours_end"), -1),
         lastError = prefs.getString(widgetPrefKey(appWidgetId, "last_error"), null),
-        bookmarksOnly = prefs.getBoolean(widgetPrefKey(appWidgetId, "bookmarks_only"), false)
+        bookmarksOnly = prefs.getBoolean(widgetPrefKey(appWidgetId, "bookmarks_only"), false),
+        enableLogs = prefs.getBoolean(widgetPrefKey(appWidgetId, "enable_logs"), true)
     )
 }
 
@@ -820,6 +825,7 @@ fun Context.setWidgetPrefs(appWidgetId: Int, prefs: WidgetPrefs) {
             remove(widgetPrefKey(appWidgetId, "last_error"))
         }
         putBoolean(widgetPrefKey(appWidgetId, "bookmarks_only"), prefs.bookmarksOnly)
+        putBoolean(widgetPrefKey(appWidgetId, "enable_logs"), prefs.enableLogs)
 
         // Clear old colors? Or just overwrite.
         prefs.feedColors.forEach { (url, color) ->
@@ -867,6 +873,7 @@ fun Context.deleteWidgetPrefs(appWidgetId: Int) {
         remove(widgetPrefKey(appWidgetId, "active_hours_end"))
         remove(widgetPrefKey(appWidgetId, "last_error"))
         remove(widgetPrefKey(appWidgetId, "bookmarks_only"))
+        remove(widgetPrefKey(appWidgetId, "enable_logs"))
 
         prefs.urls.forEach { url ->
             remove(widgetPrefKey(appWidgetId, "color_$url"))

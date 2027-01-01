@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.Rect
 import android.net.Uri
 import android.util.Log
 import android.view.MotionEvent
@@ -44,7 +43,8 @@ class BottomSheetWebView(
 ) : FrameLayout(context) {
 
     private val mBottomSheetDialog: BottomSheetDialog = BottomSheetDialog(context, R.style.ModalBottomSheetDialog)
-    private var mBottomSheetBehavior: BottomSheetBehavior<View>? = null
+    private var mCurrentWebViewScrollY = 0
+    private var mDragHandleActive = false
     private var mDismissed = false
     private var mReaderModeApplied = false
     private var mReaderModeEnabled = readerable
@@ -78,37 +78,45 @@ class BottomSheetWebView(
     }
 
     private fun setupBottomSheetBehaviour() {
+        val dragHandle = findViewById<BottomSheetDragHandleView>(R.id.drag_handle)
+        dragHandle.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    mDragHandleActive = true
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    mDragHandleActive = false
+                    v.performClick()
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    mDragHandleActive = false
+                    false
+                }
+                else -> false
+            }
+        }
+
         (parent as? View)?.let { view ->
             BottomSheetBehavior.from(view).let { behaviour ->
-                mBottomSheetBehavior = behaviour
                 behaviour.addBottomSheetCallback(object :
                     BottomSheetBehavior.BottomSheetCallback() {
                     override fun onSlide(bottomSheet: View, slideOffset: Float) {
                     }
 
                     override fun onStateChanged(bottomSheet: View, newState: Int) {
-                        if (newState == BottomSheetBehavior.STATE_HIDDEN) {
+                        if (newState == BottomSheetBehavior.STATE_DRAGGING &&
+                            mCurrentWebViewScrollY > 0 && !mDragHandleActive
+                        ) {
+                            behaviour.setState(BottomSheetBehavior.STATE_EXPANDED)
+                        } else if (newState == BottomSheetBehavior.STATE_HIDDEN) {
                             close()
                         }
                     }
                 })
             }
         }
-    }
-
-    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                val webView = findViewById<View>(R.id.webView)
-                val rect = Rect()
-                val inWebView = webView.getGlobalVisibleRect(rect) &&
-                        rect.contains(ev.rawX.toInt(), ev.rawY.toInt())
-                mBottomSheetBehavior?.setDraggable(!inWebView)
-            }
-            MotionEvent.ACTION_UP,
-            MotionEvent.ACTION_CANCEL -> mBottomSheetBehavior?.setDraggable(true)
-        }
-        return super.dispatchTouchEvent(ev)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -184,6 +192,12 @@ class BottomSheetWebView(
             }
         }
 
+        webView.onScrollChangedCallback = object : ObservableWebView.OnScrollChangeListener {
+            override fun onScrollChanged(currentHorizontalScroll: Int, currentVerticalScroll: Int,
+                                         oldHorizontalScroll: Int, oldcurrentVerticalScroll: Int) {
+                mCurrentWebViewScrollY = currentVerticalScroll
+            }
+        }
     }
 
     private fun showCrossSiteWarning(url: Uri, currentHost: String?, webView: WebView?) {

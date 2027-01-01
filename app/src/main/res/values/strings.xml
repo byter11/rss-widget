@@ -13,7 +13,7 @@
     <string name="trim_description">Trim description</string>
     <string name="trim_description_length">Trim description: %1$d characters</string>
     <string name="widget_transparency">Widget background opacity: %1$d</string>
-    <string name="max_items_to_display">Max items to display: %1$d</string>
+    <string name="max_items_to_display">Max articles: %1$d</string>
     <string name="off">Off</string>
     <string name="relative">Relative</string>
     <string name="absolute">Absolute</string>
@@ -37,7 +37,7 @@
     <string name="feed_load_error_battery_saver">Couldn\'t load feed\nBattery Saver blocked background updates. Open HomeFeed to refresh.</string>
     <string name="feed_load_error_background_restricted">Couldn\'t load feed\nBackground data is restricted. Open HomeFeed to refresh.</string>
     <string name="dim_read_items">Dim read items</string>
-    <string name="show_header_bar">Show Header</string>
+    <string name="show_header_bar">Show header</string>
     <string name="add_feed">Add Feed</string>
     <string name="update_feed">Update Feed</string>
     <string name="theme">Theme</string>
@@ -85,7 +85,7 @@
     <string name="images_desc">Show article thumbnail pictures</string>
     <string name="image_on_right_desc">Position image on the right side</string>
     <string name="show_article_source_desc">Show feed source name above article</string>
-    <string name="bold_titles">Bold article titles</string>
+    <string name="bold_titles">Title font weight</string>
     <string name="feed_title_as_source">Use feed title as article source</string>
     <string name="use_24_hour_time">Use 24-hour time</string>
     <string name="backup_feeds">Backup feeds</string>

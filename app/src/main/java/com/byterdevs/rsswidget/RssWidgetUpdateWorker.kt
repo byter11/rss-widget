@@ -57,8 +57,11 @@ class RssWidgetUpdateWorker(
                 Log.d("RssWidgetUpdateWorker", "doWork: clearing items for widget $appWidgetId")
                 runBlocking { dao.clearItemsForWidget(appWidgetId) }
                 val currentPrefs = applicationContext.getWidgetPrefs(appWidgetId)
-                if (currentPrefs.lastError != null) {
-                    applicationContext.setWidgetPrefs(appWidgetId, currentPrefs.copy(lastError = null))
+                if (currentPrefs.lastError != null || currentPrefs.lastUpdated != 0L) {
+                    applicationContext.setWidgetPrefs(
+                        appWidgetId,
+                        currentPrefs.copy(lastError = null, lastUpdated = 0L)
+                    )
                 }
                 RssWidgetProvider.updateAppWidget(applicationContext, appWidgetManager, appWidgetId)
             }

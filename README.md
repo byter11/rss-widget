@@ -23,24 +23,28 @@
 
 ## Features
 
-- <b>Multi-Feed Support:</b> Consolidate multiple RSS feeds into a single, unified widget for a centralized news experience.
-- <b>Integrated Reader Mode:</b> Access article content through a distraction-free popup, allowing for quick reading without switching applications.
-- <b>Rich Media Support:</b> High-quality image integration enhances the visual presentation of your feeds.
+- <b>Multi-Feed Support:</b> Consolidate multiple RSS and Atom feeds into a single, unified widget for a centralized news experience.
+- <b>In-App Article Viewer:</b> Read articles in a theme-aware WebView with a compact toolbar for Back, Refresh, Open in browser, Reader mode, Invert colors, Bookmark, and Share. Links stay in the viewer with a warning before leaving the current site.
+- <b>Reader Mode & Bookmarks:</b> Distraction-free reader view, persistent bookmarks, and a bookmark filter right on the widget header.
+- <b>Rich Media Support:</b> High-quality image integration, including fallback to images embedded in `content:encoded`.
 - <b>Material You Design:</b> Full support for Material Design 3 and dynamic coloring, automatically adapting to your system wallpaper and theme.
+- <b>Backup & Restore:</b> Export and restore feeds, widget settings, and bookmarks as JSON, with support for older feed-only backups.
+- <b>Debug Logs:</b> Optional debug mode with per-widget refresh logs and a themed Logs screen.
 
 <b>Customization & Controls:</b>
 
-- <b>Visual Flexibility:</b> Adjust widget opacity, customize headers, and toggle the visibility of article descriptions or sources to match your preference.
-- <b>Reading Management:</b> Optional dimming for read articles and flexible timestamp formats (relative or absolute).
-- <b>Advanced Refreshing:</b> Set custom background refresh intervals or use a manual refresh button, which can be hidden for a more minimalist look.
-- <b>Data Persistence:</b> Built for reliability with local data storage and optimized network handling.
+- <b>Visual Flexibility:</b> Adjust widget opacity, customize headers, choose Normal or Bold title weight, set custom title/description colors, and toggle descriptions, images, and article sources.
+- <b>Reading Management:</b> Optional dimming or hiding of read articles, bookmark filtering, 24-hour time, feed-title source labels, and flexible timestamp formats.
+- <b>Advanced Refreshing:</b> Set custom background refresh intervals, active hours, or use a manual refresh button that can be hidden for a more minimalist look.
+- <b>Data Persistence:</b> Built for reliability with local data storage, serialized background refreshes, and optimized network handling.
 
 ## Screenshots
 
-|                                                                          |                        |                        |
-|--------------------------------------------------------------------------|------------------------|------------------------|
-| ![](fastlane/metadata/android/en-US/images/phoneScreenshots/config.png)  | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/dark.png) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/reader.png)
-| ![](fastlane/metadata/android/en-US/images/phoneScreenshots/compact.png) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/images.png) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/webview.png)
+| | | |
+|---|---|---|
+| ![](fastlane/metadata/android/en-US/images/phoneScreenshots/config.png) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/light.png) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/dark.png) |
+| ![](fastlane/metadata/android/en-US/images/phoneScreenshots/compact.png) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/images.png) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/reader.png) |
+| ![](fastlane/metadata/android/en-US/images/phoneScreenshots/webview.png) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/logs.png) | |
 
 ## Getting Started
 

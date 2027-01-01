@@ -1,0 +1,7 @@
+- Backup & restore support for settings, feeds and bookmarks.
+- Added support for saving articles as bookmarks, and sharing them.
+- Added article viewer toolbar: back, refresh, browser, reader, invert colors, bookmark, share.
+- Links now stay in the article viewer with a cross-site warning.
+- Added widget bookmark filter, 24-hour time, feed-title source, and Normal/Bold title weight.
+- Added optional debug mode, widget logs, and a logs viewer.
+- Added feed error states, content:encoded image fallback, and more reliable refreshes.

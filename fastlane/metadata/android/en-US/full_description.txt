@@ -3,24 +3,27 @@
 <b>Key Features:</b>
 
 • <b>Multi-Feed Support:</b> Aggregate multiple RSS and Atom feeds into a single, unified stream on your home screen.
-• <b>Distraction-Free Reader:</b> Read article content instantly in an integrated reader popup, or open full articles in your browser or Chrome Custom Tabs.
-• <b>Rich Media & Thumbnails:</b> Automatically extracts high-resolution article images and media enclosures.
+• <b>Reader Mode & Bookmarks:</b> Open distraction-free reader view, bookmark articles for later, and filter the widget to show only bookmarked stories.
+• <b>Rich Media & Thumbnails:</b> Automatically extracts high-resolution article images and media enclosures, including images embedded in content:encoded.
 • <b>Material You Design:</b> Full support for Material 3 and dynamic theming, automatically adapting to your system wallpaper and dark/light mode.
 
 <b>Customization & Layout:</b>
 
 • <b>Layout Modes:</b> Choose between full image cards or a space-efficient Compact Mode with customizable thumbnail positioning (left or right).
-• <b>Typography & Colors:</b> Pick your preferred font family (Sans-serif, Serif, Monospace) and customize title and description text colors to suit your home screen aesthetic.
-• <b>Widget Appearance:</b> Adjust background opacity, corner radius, item spacing, and header visibility.
-• <b>Article Controls:</b> Toggle descriptions, trim length, or show article source labels.
+• <b>Typography & Colors:</b> Pick your preferred font family (Sans-serif, Serif, Monospace), and customize title and description text colors and weights.
+• <b>Widget Appearance:</b> Adjust background opacity, header visibility, item spacing, and per-feed accent colors.
+• <b>Article Controls:</b> Toggle descriptions, trim length, article source labels, time and date formats.
 
-<b>Reading Management:</b>
+<b>Reading & Organization:</b>
 
 • <b>Read Status Filtering:</b> Convenient in-widget header control lets you toggle between showing, dimming, or hiding read articles.
-• <b>Tap-to-Read:</b> Track what you've read effortlessly with automatic status updates.
+• <b>Bookmarks & Sharing:</b> Save articles with their title, source, description, date, and image, then share any article from the viewer.
+• <b>Backup & Restore:</b> Export and restore your feeds, widget settings, and bookmarks as a JSON backup.
 
-<b>Smart Sync & Performance:</b>
+<b>Smart Sync & Reliability:</b>
 
 • <b>Battery-Friendly Sync:</b> Set automatic background refresh intervals and define active hours to prevent syncing while you sleep.
 • <b>Quick Manual Refresh:</b> On-demand refresh button right on the widget header.
+• <b>Reliable Updates:</b> Refreshes after app updates, reboots, and setting changes, with clear feed, network, and system error messages.
+• <b>Debug Mode:</b> Optional per-widget refresh logs and a logs viewer for troubleshooting.
 • <b>Privacy-First & Offline:</b> Feeds and articles are cached locally on your device with zero tracking and minimal resource usage.

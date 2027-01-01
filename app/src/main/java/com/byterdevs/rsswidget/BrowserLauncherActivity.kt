@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import android.util.Log
 import android.view.WindowManager
 import android.graphics.Color
@@ -18,6 +19,15 @@ class BrowserLauncherActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
+        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            val widgetPrefs = applicationContext.getWidgetPrefs(widgetId)
+            delegate.localNightMode = when (widgetPrefs.themeMode) {
+                ThemeMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+                ThemeMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
+                ThemeMode.SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
+        }
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
         window.decorView.setBackgroundColor(Color.TRANSPARENT)

@@ -12,6 +12,8 @@ import android.webkit.WebView
 import android.webkit.WebResourceRequest
 import android.content.Intent
 import android.content.ActivityNotFoundException
+import android.net.Uri
+import android.webkit.CookieManager
 import android.os.Build
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -42,11 +44,16 @@ class BottomSheetWebView(
     private var mArticleBookmark: Bookmark? = bookmark
     private val mAppWidgetId = appWidgetId
     private lateinit var mBookmarkButton: ImageButton
+    private var mSourceHost: String? = null
+    private var mSourceUrl: String? = null
+    private var mAllowSameSiteNavigation = false
+    private lateinit var mProgressBar: LinearLayout
 
     init {
         inflateLayout(context)
         setupBottomSheetBehaviour()
         setupWebView(readerable)
+        setupSourceButton()
         setupListeners(activity)
         setupSheetActions(activity)
     }
@@ -108,7 +115,12 @@ class BottomSheetWebView(
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupWebView(readerable: Boolean) {
         val progressBar = findViewById<LinearLayout>(R.id.reader_progress)
+        mProgressBar = progressBar
         val webView = findViewById<ObservableWebView>(R.id.webView)
+        CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            setAcceptThirdPartyCookies(webView, true)
+        }
         // Page scripts must run during parsing. Reader view waits for extraction instead.
         webView.settings.apply {
             javaScriptEnabled = !readerable
@@ -126,6 +138,9 @@ class BottomSheetWebView(
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url ?: return false
                 if (url.scheme == "http" || url.scheme == "https") {
+                    if (shouldKeepNavigationInWebView(mAllowSameSiteNavigation, mSourceHost, url.host)) {
+                        return false
+                    }
                     val context = view?.context ?: return false
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW, url))
@@ -227,6 +242,17 @@ class BottomSheetWebView(
         )
     }
 
+
+    private fun setupSourceButton() {
+        findViewById<View>(R.id.btn_open_source).setOnClickListener {
+            val sourceUrl = mSourceUrl ?: return@setOnClickListener
+            mAllowSameSiteNavigation = true
+            mProgressBar.visibility = VISIBLE
+            findViewById<ObservableWebView>(R.id.webView).loadUrl(sourceUrl)
+        }
+    }
+
+
     private fun setupListeners(activity: Activity) {
         mBottomSheetDialog.setOnDismissListener {
             Log.d("BottomSheetWebView", "finish")
@@ -239,6 +265,10 @@ class BottomSheetWebView(
         if (mArticleBookmark == null) {
             mArticleBookmark = Bookmark(title = url, link = url)
         }
+        val uri = Uri.parse(url)
+        mSourceHost = uri.host
+        mSourceUrl = "${uri.scheme}://${uri.authority}/"
+        mAllowSameSiteNavigation = false
         findViewById<ObservableWebView>(R.id.webView).loadUrl(url)
         mBottomSheetDialog.show()
         updateBookmarkIcon()

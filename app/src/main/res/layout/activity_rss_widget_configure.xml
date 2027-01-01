@@ -376,6 +376,15 @@
                         android:valueFrom="0.5"
                         android:valueTo="2.0" />
 
+                    <!-- Bold Article Titles Switch -->
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch_bold_titles"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingVertical="8dp"
+                        android:text="@string/bold_titles"
+                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+
                     <!-- Title Font Color -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -542,6 +551,15 @@
                         android:text="@string/show_article_source"
                         android:textAppearance="?attr/textAppearanceBodyLarge" />
 
+                    <!-- Use Feed Title as Article Source Switch -->
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch_feed_title_source"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingVertical="8dp"
+                        android:text="@string/feed_title_as_source"
+                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+
                     <!-- Date Format Toggle -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -603,6 +621,15 @@
                                 app:shapeAppearance="?attr/shapeAppearanceCornerSmall" />
                         </com.google.android.material.button.MaterialButtonToggleGroup>
                     </LinearLayout>
+
+                    <!-- 24-Hour Time Switch -->
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch_24_hour_time"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingVertical="8dp"
+                        android:text="@string/use_24_hour_time"
+                        android:textAppearance="?attr/textAppearanceBodyLarge" />
 
                     <!-- Max Items to Display Slider -->
                     <com.google.android.material.textview.MaterialTextView

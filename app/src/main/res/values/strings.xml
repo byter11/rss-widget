@@ -81,4 +81,7 @@
     <string name="images_desc">Show article thumbnail pictures</string>
     <string name="image_on_right_desc">Position image on the right side</string>
     <string name="show_article_source_desc">Show feed source name above article</string>
+    <string name="bold_titles">Bold article titles</string>
+    <string name="feed_title_as_source">Use feed title as article source</string>
+    <string name="use_24_hour_time">Use 24-hour time</string>
 </resources>

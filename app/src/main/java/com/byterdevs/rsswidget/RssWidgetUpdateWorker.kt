@@ -86,10 +86,7 @@ class RssWidgetUpdateWorker(
                     plainDescription.take(prefs.descriptionLength) + "..."
                 else plainDescription
 
-                val source = try {
-                    val host = URL(link).host
-                    if (host.startsWith("www.")) host.substring(4) else host
-                } catch (e: Exception) { feedTitle }
+                val source = resolveArticleSource(link, feedTitle, prefs.useFeedTitleAsSource)
 
                 val imageUrl = getImageUrl(entry)
 
@@ -181,6 +178,16 @@ class RssWidgetUpdateWorker(
 
     companion object {
         private val IMG_REGEX = Regex("""<img[^>]+src\s*=\s*['"]([^'"]+)['"]""", RegexOption.IGNORE_CASE)
+
+        fun resolveArticleSource(link: String, feedTitle: String, useFeedTitleAsSource: Boolean): String {
+            if (useFeedTitleAsSource && feedTitle.isNotBlank()) return feedTitle
+            return try {
+                val host = URL(link).host
+                if (host.startsWith("www.")) host.substring(4) else host
+            } catch (e: Exception) {
+                feedTitle
+            }
+        }
 
         fun sanitizeImageUrl(url: String?): String? {
             if (url.isNullOrBlank()) return null

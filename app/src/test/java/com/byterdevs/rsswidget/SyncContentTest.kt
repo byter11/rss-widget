@@ -115,4 +115,12 @@ class SyncContentTest {
         assertNull(RssWidgetUpdateWorker.sanitizeImageUrl(""))
         assertNull(RssWidgetUpdateWorker.sanitizeImageUrl("ftp://invalid.com/pic.jpg"))
     }
+
+    @Test
+    fun testExtractFirstImageUrl() {
+        val html = """<p>No image first</p><img src="https://cdn.example.com/photo.jpg" alt="x">"""
+        assertEquals("https://cdn.example.com/photo.jpg", RssWidgetUpdateWorker.extractFirstImageUrl(html))
+        assertNull(RssWidgetUpdateWorker.extractFirstImageUrl(null))
+        assertNull(RssWidgetUpdateWorker.extractFirstImageUrl("<p>No image</p>"))
+    }
 }

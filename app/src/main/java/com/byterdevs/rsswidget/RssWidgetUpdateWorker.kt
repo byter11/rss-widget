@@ -182,6 +182,11 @@ class RssWidgetUpdateWorker(
     companion object {
         private val IMG_REGEX = Regex("""<img[^>]+src\s*=\s*['"]([^'"]+)['"]""", RegexOption.IGNORE_CASE)
 
+        fun extractFirstImageUrl(html: String?): String? {
+            if (html.isNullOrBlank()) return null
+            return IMG_REGEX.find(html)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
+        }
+
         fun sanitizeImageUrl(url: String?): String? {
             if (url.isNullOrBlank()) return null
             val trimmed = url.trim()
@@ -350,11 +355,17 @@ class RssWidgetUpdateWorker(
     }
 
     private fun htmlImage(entry: SyndEntry): String? {
-        val desc = entry.description?.value
-        val content = entry.contents.firstOrNull()?.value
-        val html = desc ?: content ?: return null
-        val match = IMG_REGEX.find(html) ?: return null
-        return match.groupValues[1].trim()
+        val htmlSources = buildList {
+            entry.description?.value?.let { add(it) }
+            entry.contents.forEach { content -> content.value?.let { add(it) } }
+        }
+        for (html in htmlSources) {
+            val candidate = extractFirstImageUrl(html) ?: continue
+            if (sanitizeImageUrl(candidate) != null) {
+                return candidate
+            }
+        }
+        return null
     }
 
     private fun bestMediaContent(entry: SyndEntry): String? {

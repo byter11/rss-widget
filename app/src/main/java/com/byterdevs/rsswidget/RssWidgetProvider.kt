@@ -147,7 +147,7 @@ class RssWidgetProvider : AppWidgetProvider() {
 
             Log.d("RssWidgetProvider", "updateAppWidget: lastUpdated=${prefs.lastUpdated}")
             if (showHeader && prefs.lastUpdated > 0) {
-                val dateStr = DateUtils.formatDate(Date(prefs.lastUpdated), "absolute")
+                val dateStr = DateUtils.formatDate(Date(prefs.lastUpdated), "absolute", prefs.use24HourTime)
                 Log.d("RssWidgetProvider", "updateAppWidget: dateStr=$dateStr")
                 if (dateStr.isNotEmpty()) {
                     Log.d("RssWidgetProvider", "updateAppWidget: dateStr=$dateStr")

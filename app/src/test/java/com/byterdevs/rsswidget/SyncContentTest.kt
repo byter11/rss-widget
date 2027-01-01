@@ -148,4 +148,24 @@ class SyncContentTest {
         assertNull(RssWidgetUpdateWorker.extractFirstImageUrl(null))
         assertNull(RssWidgetUpdateWorker.extractFirstImageUrl("<p>No image</p>"))
     }
+
+    @Test
+    fun testResolveArticleSourceUsesDomainByDefault() {
+        assertEquals(
+            "example.com",
+            RssWidgetUpdateWorker.resolveArticleSource("https://www.example.com/story", "Example Feed", false)
+        )
+    }
+
+    @Test
+    fun testResolveArticleSourceUsesFeedTitleWhenRequested() {
+        assertEquals(
+            "Example Feed",
+            RssWidgetUpdateWorker.resolveArticleSource("https://www.example.com/story", "Example Feed", true)
+        )
+        assertEquals(
+            "Fallback Feed",
+            RssWidgetUpdateWorker.resolveArticleSource("not a url", "Fallback Feed", false)
+        )
+    }
 }

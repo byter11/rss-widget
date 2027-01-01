@@ -42,6 +42,27 @@ private fun applyFont(text: CharSequence, fontFamily: String): CharSequence {
     }
 }
 
+private fun applyTitleFont(text: String, fontFamily: String, bold: Boolean): CharSequence {
+    val spannable = android.text.SpannableString(text)
+    if (fontFamily.isNotEmpty() && fontFamily != "sans-serif" && text.isNotEmpty()) {
+        spannable.setSpan(
+            android.text.style.TypefaceSpan(fontFamily),
+            0,
+            text.length,
+            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+    }
+    if (bold && text.isNotEmpty()) {
+        spannable.setSpan(
+            android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+            0,
+            text.length,
+            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+    }
+    return spannable
+}
+
 class RssRemoteViewsFactory(
     private val context: Context,
     private val appWidgetId: Int
@@ -134,7 +155,7 @@ class RssRemoteViewsFactory(
         val colorSecondary = themedContext.getColorResCompat(android.R.attr.colorSecondary)
         val colorTextSecondary = themedContext.getColorResCompat(android.R.attr.textColorSecondary)
 
-        views.setTextViewText(R.id.item_title, applyFont(item.title, prefs.fontFamily))
+        views.setTextViewText(R.id.item_title, applyTitleFont(item.title, prefs.fontFamily, prefs.boldTitles))
         views.setTextColor(R.id.item_title, prefs.titleColor ?: colorTitle)
         
         val titleSize = if (prefs.compactMode) 13f else 15f
@@ -174,7 +195,7 @@ class RssRemoteViewsFactory(
             views.setViewVisibility(R.id.item_image, android.view.View.GONE)
         }
 
-        val formattedDate = DateUtils.formatDate(item.date, prefs.dateFormat)
+        val formattedDate = DateUtils.formatDate(item.date, prefs.dateFormat, prefs.use24HourTime)
         if (formattedDate.isNotEmpty()) {
             views.setViewVisibility(R.id.item_date, android.view.View.VISIBLE)
             views.setTextViewText(R.id.item_date, applyFont(formattedDate, prefs.fontFamily))

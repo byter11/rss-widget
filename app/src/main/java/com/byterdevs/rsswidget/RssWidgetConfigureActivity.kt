@@ -60,6 +60,9 @@ class RssWidgetConfigureActivity : Activity() {
     private val fontScaleSlider: Slider get() = findViewById(R.id.slider_font_scale)
     private val labelFontScale: MaterialTextView get() = findViewById(R.id.label_font_scale)
     private val fontFamilySpinner: Spinner get() = findViewById(R.id.spinner_font_family)
+    private val switchBoldTitles: MaterialSwitch get() = findViewById(R.id.switch_bold_titles)
+    private val switchFeedTitleSource: MaterialSwitch get() = findViewById(R.id.switch_feed_title_source)
+    private val switch24HourTime: MaterialSwitch get() = findViewById(R.id.switch_24_hour_time)
     private val viewTitleColorIndicator: View get() = findViewById(R.id.view_title_color_indicator)
     private val viewDescColorIndicator: View get() = findViewById(R.id.view_desc_color_indicator)
     private val sampleButtonsContainer: LinearLayout get() = findViewById(R.id.sample_buttons_container)
@@ -290,6 +293,9 @@ class RssWidgetConfigureActivity : Activity() {
                     R.id.btn_date_absolute -> "absolute"
                     else -> "off"
                 },
+                use24HourTime = switch24HourTime.isChecked,
+                boldTitles = switchBoldTitles.isChecked,
+                useFeedTitleAsSource = switchFeedTitleSource.isChecked,
                 updateInterval = intervalValues[updateIntervalSpinner.selectedItemPosition],
                 readerType = ReaderType.entries[openLinkSpinner.selectedItemPosition],
                 showHeaderBar = switchShowHeaderBar.isChecked,
@@ -549,6 +555,9 @@ class RssWidgetConfigureActivity : Activity() {
             else -> R.id.btn_date_off
         }
         toggleButtonGroup.check(dateBtnId)
+        switch24HourTime.isChecked = prefs.use24HourTime
+        switchBoldTitles.isChecked = prefs.boldTitles
+        switchFeedTitleSource.isChecked = prefs.useFeedTitleAsSource
         val intervalIdx = intervalValues.indexOf(prefs.updateInterval)
         updateIntervalSpinner.setSelection(intervalIdx)
         val activeHoursIdx = activeHoursOptions.indexOfFirst {
@@ -605,6 +614,9 @@ data class WidgetPrefs(
     val fontScale: Float = 1.0f,
     val showSource: Boolean,
     val dateFormat: String,
+    val use24HourTime: Boolean = false,
+    val boldTitles: Boolean = true,
+    val useFeedTitleAsSource: Boolean = false,
     val updateInterval: Int,
     val dimReadItems: Boolean = false,
     val readerType: ReaderType,
@@ -654,6 +666,9 @@ fun Context.getWidgetPrefs(appWidgetId: Int): WidgetPrefs {
         showSource = prefs.getBoolean(widgetPrefKey(appWidgetId, "source"), urls.size > 1),
         dateFormat = prefs.getString(widgetPrefKey(appWidgetId, "date_format"), "relative")
             ?: "relative",
+        use24HourTime = prefs.getBoolean(widgetPrefKey(appWidgetId, "use_24_hour_time"), false),
+        boldTitles = prefs.getBoolean(widgetPrefKey(appWidgetId, "bold_titles"), true),
+        useFeedTitleAsSource = prefs.getBoolean(widgetPrefKey(appWidgetId, "feed_title_as_source"), false),
         updateInterval = prefs.getInt(widgetPrefKey(appWidgetId, "update_interval"), 30),
         dimReadItems = prefs.getBoolean(widgetPrefKey(appWidgetId, "dim_read"), false),
         readerType = ReaderType.entries[prefs.getInt(widgetPrefKey(appWidgetId, "reader_type"), 0)],
@@ -688,6 +703,9 @@ fun Context.setWidgetPrefs(appWidgetId: Int, prefs: WidgetPrefs) {
         putFloat(widgetPrefKey(appWidgetId, "font_scale"), prefs.fontScale)
         putBoolean(widgetPrefKey(appWidgetId, "source"), prefs.showSource)
         putString(widgetPrefKey(appWidgetId, "date_format"), prefs.dateFormat)
+        putBoolean(widgetPrefKey(appWidgetId, "use_24_hour_time"), prefs.use24HourTime)
+        putBoolean(widgetPrefKey(appWidgetId, "bold_titles"), prefs.boldTitles)
+        putBoolean(widgetPrefKey(appWidgetId, "feed_title_as_source"), prefs.useFeedTitleAsSource)
         putInt(widgetPrefKey(appWidgetId, "update_interval"), prefs.updateInterval)
         putBoolean(widgetPrefKey(appWidgetId, "dim_read"), prefs.dimReadItems)
         putInt(widgetPrefKey(appWidgetId, "reader_type"), prefs.readerType.ordinal)
@@ -743,6 +761,9 @@ fun Context.deleteWidgetPrefs(appWidgetId: Int) {
         remove(widgetPrefKey(appWidgetId, "font_scale"))
         remove(widgetPrefKey(appWidgetId, "source"))
         remove(widgetPrefKey(appWidgetId, "date_format"))
+        remove(widgetPrefKey(appWidgetId, "use_24_hour_time"))
+        remove(widgetPrefKey(appWidgetId, "bold_titles"))
+        remove(widgetPrefKey(appWidgetId, "feed_title_as_source"))
         remove(widgetPrefKey(appWidgetId, "update_interval"))
         remove(widgetPrefKey(appWidgetId, "dim_read"))
         remove(widgetPrefKey(appWidgetId, "reader_type"))

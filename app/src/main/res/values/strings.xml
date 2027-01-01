@@ -81,4 +81,5 @@
     <string name="images_desc">Show article thumbnail pictures</string>
     <string name="image_on_right_desc">Position image on the right side</string>
     <string name="show_article_source_desc">Show feed source name above article</string>
+    <string name="open_source_site">Open source site</string>
 </resources>

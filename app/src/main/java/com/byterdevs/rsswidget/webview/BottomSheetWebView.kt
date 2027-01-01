@@ -30,12 +30,16 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
     private var mDragHandleActive = false
     private var mDismissed = false
     private var readabilityDoneOnce = false
-    private var mInitialHost: String? = null
+    private var mSourceHost: String? = null
+    private var mSourceUrl: String? = null
+    private var mAllowSameSiteNavigation = false
+    private lateinit var mProgressBar: LinearLayout
 
     init {
         inflateLayout(context)
         setupBottomSheetBehaviour()
         setupWebView(readerable)
+        setupSourceButton()
         setupListeners(activity)
     }
 
@@ -96,6 +100,7 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupWebView(readerable: Boolean) {
         val progressBar = findViewById<LinearLayout>(R.id.reader_progress)
+        mProgressBar = progressBar
         val webView = findViewById<ObservableWebView>(R.id.webView)
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
@@ -118,8 +123,7 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url ?: return false
                 if (url.scheme == "http" || url.scheme == "https") {
-                    val currentHost = view?.url?.let { Uri.parse(it).host } ?: mInitialHost
-                    if (isSameSiteHost(currentHost, url.host)) {
+                    if (shouldKeepNavigationInWebView(mAllowSameSiteNavigation, mSourceHost, url.host)) {
                         return false
                     }
                     val context = view?.context ?: return false
@@ -156,6 +160,15 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
         }
     }
 
+    private fun setupSourceButton() {
+        findViewById<View>(R.id.btn_open_source).setOnClickListener {
+            val sourceUrl = mSourceUrl ?: return@setOnClickListener
+            mAllowSameSiteNavigation = true
+            mProgressBar.visibility = VISIBLE
+            findViewById<ObservableWebView>(R.id.webView).loadUrl(sourceUrl)
+        }
+    }
+
     private fun setupListeners(activity: Activity) {
         mBottomSheetDialog.setOnDismissListener {
             Log.d("BottomSheetWebView", "finish")
@@ -165,7 +178,10 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
     }
 
     fun showWithUrl(url: String) {
-        mInitialHost = Uri.parse(url).host
+        val uri = Uri.parse(url)
+        mSourceHost = uri.host
+        mSourceUrl = "${uri.scheme}://${uri.authority}/"
+        mAllowSameSiteNavigation = false
         findViewById<ObservableWebView>(R.id.webView).loadUrl(url)
         mBottomSheetDialog.show()
     }

@@ -30,3 +30,11 @@ fun isSameSiteHost(currentHost: String?, targetHost: String?): Boolean {
     val targetDomain = registrableDomain(target)
     return currentDomain.isNotEmpty() && currentDomain == targetDomain
 }
+
+fun shouldKeepNavigationInWebView(
+    allowSameSiteNavigation: Boolean,
+    sourceHost: String?,
+    targetHost: String?
+): Boolean {
+    return allowSameSiteNavigation && isSameSiteHost(sourceHost, targetHost)
+}

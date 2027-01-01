@@ -21,6 +21,14 @@ class WebViewUrlPolicyTest {
     }
 
     @Test
+    fun sameSiteNavigationRequiresExplicitSourceAction() {
+        assertFalse(shouldKeepNavigationInWebView(false, "www.nytimes.com", "www.nytimes.com"))
+        assertFalse(shouldKeepNavigationInWebView(false, "www.nytimes.com", "myaccount.nytimes.com"))
+        assertTrue(shouldKeepNavigationInWebView(true, "www.nytimes.com", "myaccount.nytimes.com"))
+        assertFalse(shouldKeepNavigationInWebView(true, "www.nytimes.com", "example.com"))
+    }
+
+    @Test
     fun registrableDomainHandlesMultiPartSuffixes() {
         assertEquals("nytimes.com", registrableDomain("myaccount.nytimes.com"))
         assertEquals("bbc.co.uk", registrableDomain("news.bbc.co.uk"))

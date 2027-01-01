@@ -20,6 +20,18 @@
             android:layout_height="wrap_content"
             android:background="#00FFFFFF" />
 
+        <ImageButton
+            android:id="@+id/btn_open_source"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="top|start"
+            android:background="@android:color/transparent"
+            android:contentDescription="@string/open_source_site"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_account"
+            android:tint="?android:attr/textColorPrimary" />
+
         <LinearLayout
             android:id="@+id/reader_progress"
             android:layout_width="match_parent"

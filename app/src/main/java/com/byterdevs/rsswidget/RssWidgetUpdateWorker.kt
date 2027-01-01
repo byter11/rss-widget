@@ -24,6 +24,7 @@ import java.net.HttpURLConnection
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
 import java.util.UUID
 
 
@@ -54,6 +55,10 @@ class RssWidgetUpdateWorker(
         if (hardRefresh) {
             Log.d("RssWidgetUpdateWorker", "doWork: clearing items for widget $appWidgetId")
             runBlocking { dao.clearItemsForWidget(appWidgetId) }
+            val currentPrefs = applicationContext.getWidgetPrefs(appWidgetId)
+            if (currentPrefs.lastError != null) {
+                applicationContext.setWidgetPrefs(appWidgetId, currentPrefs.copy(lastError = null))
+            }
             RssWidgetProvider.updateAppWidget(applicationContext, appWidgetManager, appWidgetId)
         }
 
@@ -63,13 +68,18 @@ class RssWidgetUpdateWorker(
         return Result.success()
     }
 
-    private fun fetchRssItems(appWidgetId: Int, rssUrl: String, prefs: WidgetPrefs): List<RssItemEntity> {
+    private data class FeedFetchResult(
+        val items: List<RssItemEntity>,
+        val error: String? = null
+    )
+
+    private fun fetchRssItems(appWidgetId: Int, rssUrl: String, prefs: WidgetPrefs): FeedFetchResult {
         return try {
             val feed = fetchFeedWithRetry(rssUrl)
             val rawFeedTitle = feed.title?.trim() ?: ""
             val feedTitle = HtmlCompat.fromHtml(rawFeedTitle, HtmlCompat.FROM_HTML_MODE_LEGACY).toString().trim()
 
-            feed.entries.map { entry ->
+            val items = feed.entries.map { entry ->
                 val rawTitle = entry.title ?: "No Title"
                 val title = HtmlCompat.fromHtml(rawTitle, HtmlCompat.FROM_HTML_MODE_LEGACY).toString().trim()
 
@@ -104,9 +114,10 @@ class RssWidgetUpdateWorker(
                     feedUrl = rssUrl
                 )
             }
+            FeedFetchResult(items)
         } catch (e: Exception) {
             Log.e("RssWidgetUpdateWorker", "Error fetching $rssUrl: $e")
-            emptyList()
+            FeedFetchResult(emptyList(), describeFeedError(e))
         }
     }
 
@@ -202,6 +213,21 @@ class RssWidgetUpdateWorker(
                 }
             } catch (_: Exception) {}
             return trimmed
+        }
+
+        fun describeFeedError(e: Exception): String {
+            return when (e) {
+                is SocketTimeoutException -> "timeout"
+                is UnknownHostException -> "no connection"
+                else -> {
+                    val statusMatch = Regex("""^HTTP (\d{3})""").find(e.message.orEmpty())
+                    when {
+                        statusMatch != null -> "HTTP ${statusMatch.groupValues[1]}"
+                        e is IOException -> "network error"
+                        else -> "invalid feed"
+                    }
+                }
+            }
         }
 
         fun isWithinActiveHours(
@@ -416,10 +442,14 @@ class RssWidgetUpdateWorker(
         val prefs = applicationContext.getWidgetPrefs(appWidgetId)
 
         val allEntities = mutableListOf<RssItemEntity>()
+        var firstError: String? = null
         prefs.urls.forEach { url ->
-            val items = fetchRssItems(appWidgetId, url, prefs)
-            allEntities.addAll(items)
-            Log.d("RssWidgetUpdateWorker", "Loaded ${items.size} articles from $url")
+            val result = fetchRssItems(appWidgetId, url, prefs)
+            allEntities.addAll(result.items)
+            if (result.error != null && firstError == null) {
+                firstError = result.error
+            }
+            Log.d("RssWidgetUpdateWorker", "Loaded ${result.items.size} articles from $url")
         }
 
         allEntities.sortByDescending { it.date ?: 0L }
@@ -448,12 +478,19 @@ class RssWidgetUpdateWorker(
             Log.d("RssWidgetUpdateWorker", "Updating lastUpdated to $now for widget $appWidgetId")
             // Re-read prefs to avoid overwriting other settings (like compactMode) changed during the network fetch
             val latestPrefs = applicationContext.getWidgetPrefs(appWidgetId)
-            val updatedPrefs = latestPrefs.copy(lastUpdated = now)
+            val updatedPrefs = latestPrefs.copy(lastUpdated = now, lastError = null)
             applicationContext.setWidgetPrefs(appWidgetId, updatedPrefs)
 
             Log.i("RssWidgetUpdateWorker", "Loaded ${finalEntities.size} articles for widget $appWidgetId")
         } else {
             Log.w("RssWidgetUpdateWorker", "No entities fetched for widget $appWidgetId")
+            val latestPrefs = applicationContext.getWidgetPrefs(appWidgetId)
+            val updatedPrefs = if (firstError != null) {
+                latestPrefs.copy(lastError = firstError)
+            } else {
+                latestPrefs.copy(lastUpdated = System.currentTimeMillis(), lastError = null)
+            }
+            applicationContext.setWidgetPrefs(appWidgetId, updatedPrefs)
         }
     }
 }

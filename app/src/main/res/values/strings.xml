@@ -32,6 +32,8 @@
     <string name="open_links_reader">Reader view (if available)</string>
     <string name="open_links_external">External browser</string>
     <string name="loading">Loading...</string>
+    <string name="no_articles">No articles found</string>
+    <string name="feed_load_error">Couldn\'t load feed (%1$s). Tap refresh to retry.</string>
     <string name="dim_read_items">Dim read items</string>
     <string name="show_header_bar">Show Header</string>
     <string name="add_feed">Add Feed</string>

@@ -620,6 +620,7 @@ data class WidgetPrefs(
     val readFilterMode: ReadFilterMode = ReadFilterMode.SHOW,
     val activeHoursStart: Int = -1,
     val activeHoursEnd: Int = -1,
+    val lastError: String? = null,
 )
 
 fun Context.getWidgetPrefs(appWidgetId: Int): WidgetPrefs {
@@ -667,7 +668,8 @@ fun Context.getWidgetPrefs(appWidgetId: Int): WidgetPrefs {
         showRefreshButton = prefs.getBoolean(widgetPrefKey(appWidgetId, "show_refresh_button"), true),
         readFilterMode = readFilterMode,
         activeHoursStart = prefs.getInt(widgetPrefKey(appWidgetId, "active_hours_start"), -1),
-        activeHoursEnd = prefs.getInt(widgetPrefKey(appWidgetId, "active_hours_end"), -1)
+        activeHoursEnd = prefs.getInt(widgetPrefKey(appWidgetId, "active_hours_end"), -1),
+        lastError = prefs.getString(widgetPrefKey(appWidgetId, "last_error"), null)
     )
 }
 
@@ -708,6 +710,11 @@ fun Context.setWidgetPrefs(appWidgetId: Int, prefs: WidgetPrefs) {
         putInt(widgetPrefKey(appWidgetId, "read_filter_mode"), prefs.readFilterMode.ordinal)
         putInt(widgetPrefKey(appWidgetId, "active_hours_start"), prefs.activeHoursStart)
         putInt(widgetPrefKey(appWidgetId, "active_hours_end"), prefs.activeHoursEnd)
+        if (prefs.lastError != null) {
+            putString(widgetPrefKey(appWidgetId, "last_error"), prefs.lastError)
+        } else {
+            remove(widgetPrefKey(appWidgetId, "last_error"))
+        }
 
         // Clear old colors? Or just overwrite.
         prefs.feedColors.forEach { (url, color) ->
@@ -750,6 +757,7 @@ fun Context.deleteWidgetPrefs(appWidgetId: Int) {
         remove(widgetPrefKey(appWidgetId, "read_filter_mode"))
         remove(widgetPrefKey(appWidgetId, "active_hours_start"))
         remove(widgetPrefKey(appWidgetId, "active_hours_end"))
+        remove(widgetPrefKey(appWidgetId, "last_error"))
 
         prefs.urls.forEach { url ->
             remove(widgetPrefKey(appWidgetId, "color_$url"))

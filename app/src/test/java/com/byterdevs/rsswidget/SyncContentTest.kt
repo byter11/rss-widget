@@ -2,6 +2,9 @@ package com.byterdevs.rsswidget
 
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 class SyncContentTest {
 
@@ -114,5 +117,27 @@ class SyncContentTest {
         assertNull(RssWidgetUpdateWorker.sanitizeImageUrl(null))
         assertNull(RssWidgetUpdateWorker.sanitizeImageUrl(""))
         assertNull(RssWidgetUpdateWorker.sanitizeImageUrl("ftp://invalid.com/pic.jpg"))
+    }
+
+    @Test
+    fun testDescribeFeedErrorHttpStatus() {
+        val error = IOException("HTTP 403 for https://www.forbes.com/sites/paultassi/feed/: <html>")
+        assertEquals("HTTP 403", RssWidgetUpdateWorker.describeFeedError(error))
+    }
+
+    @Test
+    fun testDescribeFeedErrorTimeout() {
+        assertEquals("timeout", RssWidgetUpdateWorker.describeFeedError(SocketTimeoutException("Read timed out")))
+    }
+
+    @Test
+    fun testDescribeFeedErrorNoConnection() {
+        assertEquals("no connection", RssWidgetUpdateWorker.describeFeedError(UnknownHostException("www.forbes.com")))
+    }
+
+    @Test
+    fun testDescribeFeedErrorNetworkAndInvalidFeed() {
+        assertEquals("network error", RssWidgetUpdateWorker.describeFeedError(IOException("connection reset")))
+        assertEquals("invalid feed", RssWidgetUpdateWorker.describeFeedError(IllegalArgumentException("bad xml")))
     }
 }

@@ -64,6 +64,11 @@ class RssWidgetProvider : AppWidgetProvider() {
             )
             Log.d("RssWidgetProvider", "onReceive: ACTION_REFRESH id=$appWidgetId")
             if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                val prefs = context.getWidgetPrefs(appWidgetId)
+                if (prefs.lastError != null) {
+                    context.setWidgetPrefs(appWidgetId, prefs.copy(lastError = null))
+                    updateAppWidget(context, AppWidgetManager.getInstance(context), appWidgetId)
+                }
                 val workRequest = OneTimeWorkRequestBuilder<RssWidgetUpdateWorker>()
                     .addTag("rss_widget_manual_refresh_$appWidgetId")
                     .setInputData(
@@ -133,6 +138,12 @@ class RssWidgetProvider : AppWidgetProvider() {
             }
             views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, 16f * prefs.fontScale)
             views.setTextViewTextSize(R.id.empty_text, TypedValue.COMPLEX_UNIT_SP, 16f * prefs.fontScale)
+            val emptyText = when {
+                prefs.lastError != null -> context.getString(R.string.feed_load_error, prefs.lastError)
+                prefs.lastUpdated > 0L -> context.getString(R.string.no_articles)
+                else -> context.getString(R.string.loading)
+            }
+            views.setTextViewText(R.id.empty_text, emptyText)
 
             Log.d("RssWidgetProvider", "updateAppWidget: lastUpdated=${prefs.lastUpdated}")
             if (showHeader && prefs.lastUpdated > 0) {

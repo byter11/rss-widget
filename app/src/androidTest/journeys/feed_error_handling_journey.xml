@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Feed Error Handling Journey" description="Verify a failing feed resolves to an actionable error state instead of staying on Loading indefinitely (#41)">
+    <actions>
+        <action>Add the HomeFeed widget to the home screen</action>
+        <action>Configure the widget with the feed URL "https://www.forbes.com/sites/paultassi/feed/" and save settings</action>
+        <action>Wait for the feed request to complete</action>
+        <action>Verify the widget no longer displays "Loading..." and instead displays an error containing "HTTP 403" and "Tap refresh to retry."</action>
+        <action>Tap the refresh button on the widget</action>
+        <action>Verify the widget shows "Loading..." while refreshing and then returns to the error message instead of remaining on "Loading..."</action>
+    </actions>
+</journey>

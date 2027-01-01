@@ -14,6 +14,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.appbar.MaterialToolbar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -34,17 +35,9 @@ class RssWidgetLogsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_rss_widget_logs)
 
         val rootLayout = findViewById<View>(R.id.root_layout)
-        val horizontalPadding = (20 * resources.displayMetrics.density).toInt()
-        val topPadding = (4 * resources.displayMetrics.density).toInt()
-        val bottomPadding = (16 * resources.displayMetrics.density).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(
-                bars.left + horizontalPadding,
-                bars.top + topPadding,
-                bars.right + horizontalPadding,
-                bars.bottom + bottomPadding
-            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
         ViewCompat.requestApplyInsets(rootLayout)
@@ -56,12 +49,9 @@ class RssWidgetLogsActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = !isDark
         }
 
-        findViewById<View>(R.id.btn_back).setOnClickListener { finish() }
+        findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
         val appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val logsView = findViewById<TextView>(R.id.logs_text)
-        val titleView = findViewById<TextView>(R.id.logs_title)
-
-        titleView.text = getString(R.string.widget_logs_title)
 
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
             logsView.text = getString(R.string.widget_logs_empty)

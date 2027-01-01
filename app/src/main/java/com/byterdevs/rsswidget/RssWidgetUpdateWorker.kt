@@ -518,7 +518,7 @@ class RssWidgetUpdateWorker(
             if (result.error != null) {
                 WidgetLogStore.error(applicationContext, appWidgetId, "Failed to load $url: ${result.error}")
             } else {
-                WidgetLogStore.info(applicationContext, appWidgetId, "Loaded ${result.items.size} articles from $url")
+                WidgetLogStore.info(applicationContext, appWidgetId, "Fetched ${result.items.size} entries from $url")
             }
             Log.d("RssWidgetUpdateWorker", "Loaded ${result.items.size} articles from $url")
         }
@@ -552,7 +552,14 @@ class RssWidgetUpdateWorker(
             val updatedPrefs = latestPrefs.copy(lastUpdated = now, lastError = null)
             applicationContext.setWidgetPrefs(appWidgetId, updatedPrefs)
 
-            WidgetLogStore.info(applicationContext, appWidgetId, "Loaded ${finalEntities.size} articles")
+            val limitNote = if (allEntities.size > limitedEntities.size) {
+                " (max items: ${prefs.maxItems})"
+            } else ""
+            WidgetLogStore.info(
+                applicationContext,
+                appWidgetId,
+                "Keeping ${limitedEntities.size} of ${allEntities.size} fetched articles$limitNote"
+            )
             Log.i("RssWidgetUpdateWorker", "Loaded ${finalEntities.size} articles for widget $appWidgetId")
         } else {
             Log.w("RssWidgetUpdateWorker", "No entities fetched for widget $appWidgetId")

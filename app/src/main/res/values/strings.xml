@@ -88,10 +88,10 @@
     <string name="bold_titles">Title font weight</string>
     <string name="feed_title_as_source">Use feed title as article source</string>
     <string name="use_24_hour_time">Use 24-hour time</string>
-    <string name="backup_feeds">Backup feeds</string>
-    <string name="restore_feeds">Restore feeds</string>
-    <string name="backup_success">Feed backup saved</string>
-    <string name="restore_success">Feeds restored</string>
+    <string name="backup_data">Backup data</string>
+    <string name="restore_data">Restore data</string>
+    <string name="backup_success">Backup saved</string>
+    <string name="restore_success">Backup restored</string>
     <string name="backup_failed">Could not save backup</string>
     <string name="restore_failed">Could not restore backup</string>
     <string name="bookmarks_filter">Filter bookmarks</string>

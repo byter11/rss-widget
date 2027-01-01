@@ -151,7 +151,7 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical" />
 
-                    <!-- Backup / Restore Feeds -->
+                    <!-- Backup / Restore Data -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -159,25 +159,25 @@
                         android:orientation="horizontal">
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/button_backup_feeds"
+                            android:id="@+id/button_backup_data"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
-                            android:text="@string/backup_feeds"
+                            android:text="@string/backup_data"
                             app:icon="@drawable/ic_backup"
                             app:iconGravity="textStart"
                             app:iconSize="18dp" />
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/button_restore_feeds"
+                            android:id="@+id/button_restore_data"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
-                            android:text="@string/restore_feeds"
+                            android:text="@string/restore_data"
                             app:icon="@drawable/ic_restore"
                             app:iconGravity="textStart"
                             app:iconSize="18dp" />

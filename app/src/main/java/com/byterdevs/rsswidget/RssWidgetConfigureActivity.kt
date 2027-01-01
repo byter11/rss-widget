@@ -46,8 +46,8 @@ class RssWidgetConfigureActivity : Activity() {
     private val buttonAddFeed: MaterialButton get() = findViewById(R.id.button_add_feed)
     private val themeToggleGroup: MaterialButtonToggleGroup get() = findViewById(R.id.theme_toggle_group)
     private val addButton: MaterialButton get() = findViewById(R.id.button_add)
-    private val buttonBackupFeeds: MaterialButton get() = findViewById(R.id.button_backup_feeds)
-    private val buttonRestoreFeeds: MaterialButton get() = findViewById(R.id.button_restore_feeds)
+    private val buttonBackupData: MaterialButton get() = findViewById(R.id.button_backup_data)
+    private val buttonRestoreData: MaterialButton get() = findViewById(R.id.button_restore_data)
     private val titleEdit: TextInputEditText get() = findViewById(R.id.edit_widget_title)
     private val titleInputLayout: com.google.android.material.textfield.TextInputLayout get() = findViewById(R.id.title_input_layout)
 
@@ -113,6 +113,7 @@ class RssWidgetConfigureActivity : Activity() {
     private val urls = mutableSetOf<String>()
     private val feedColors = mutableMapOf<String, Int?>()
     private var editingUrl: String? = null
+    private var pendingBookmarks: List<Bookmark>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -182,8 +183,8 @@ class RssWidgetConfigureActivity : Activity() {
             }
         }
 
-        buttonBackupFeeds.setOnClickListener {
-            val fileName = "homefeed-feeds-${SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())}.json"
+        buttonBackupData.setOnClickListener {
+            val fileName = "homefeed-backup-${SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())}.json"
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "application/json"
@@ -197,7 +198,7 @@ class RssWidgetConfigureActivity : Activity() {
             }
         }
 
-        buttonRestoreFeeds.setOnClickListener {
+        buttonRestoreData.setOnClickListener {
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "application/json"
@@ -298,59 +299,15 @@ class RssWidgetConfigureActivity : Activity() {
                 urls.add(currentUrl)
                 editingUrl = null
             }
-            val title = titleEdit.text?.toString()?.trim().orEmpty()
             if (urls.isEmpty()) {
                 urlInput.error = getString(R.string.rss_feed_url)
                 return@setOnClickListener
             }
 
-            val themeMode = when (themeToggleGroup.checkedButtonId) {
-                R.id.btn_theme_light -> ThemeMode.LIGHT
-                R.id.btn_theme_dark -> ThemeMode.DARK
-                else -> ThemeMode.SYSTEM
-            }
-
-            val selectedActiveHours = activeHoursOptions[activeHoursSpinner.selectedItemPosition].second
             val oldPrefs = applicationContext.getWidgetPrefs(appWidgetId)
-            val selectedFontFamily = fontFamilies[fontFamilySpinner.selectedItemPosition].second
-            val prefs = WidgetPrefs(
-                urls = urls,
-                title = title,
-                maxItems = slider.value.toInt(),
-                showDescription = switchDescription.isChecked,
-                showImages = switchImages.isChecked,
-                imageOnRight = switchImageOnRight.isChecked,
-                descriptionLength = if (switchTrimDescription.isChecked) sliderTrimDescription.value.toInt() else -1,
-                transparency = transparencySlider.value,
-                fontScale = fontScaleSlider.value,
-                showSource = switchSource.isChecked,
-                dateFormat = when (toggleButtonGroup.checkedButtonId) {
-                    R.id.btn_date_relative -> "relative"
-                    R.id.btn_date_absolute -> "absolute"
-                    else -> "off"
-                },
-                use24HourTime = switch24HourTime.isChecked,
-                boldTitles = titleWeightToggleGroup.checkedButtonId == R.id.btn_title_weight_bold,
-                useFeedTitleAsSource = switchFeedTitleSource.isChecked,
-                updateInterval = intervalValues[updateIntervalSpinner.selectedItemPosition],
-                readerType = ReaderType.entries[openLinkSpinner.selectedItemPosition],
-                showHeaderBar = switchShowHeaderBar.isChecked,
-                themeMode = themeMode,
-                compactMode = switchCompactMode.isChecked,
-                feedColors = feedColors.toMap(),
-                lastUpdated = 0L,
-                fontFamily = selectedFontFamily,
-                titleColor = selectedTitleColor,
-                descColor = selectedDescColor,
-                showRefreshButton = switchShowRefreshButton.isChecked,
-                readFilterMode = oldPrefs.readFilterMode,
-                activeHoursStart = selectedActiveHours.first,
-                activeHoursEnd = selectedActiveHours.second,
-                bookmarksOnly = oldPrefs.bookmarksOnly,
-                enableLogs = switchEnableLogs.isChecked
-            )
-
+            val prefs = buildPrefsFromForm(oldPrefs)
             applicationContext.setWidgetPrefs(appWidgetId, prefs)
+            applyPendingBookmarks()
             Log.d("RssWidgetConfigure", "addButton clicked: saved prefs for id=$appWidgetId, compact=${prefs.compactMode}")
 
 
@@ -378,17 +335,15 @@ class RssWidgetConfigureActivity : Activity() {
         when (requestCode) {
             REQUEST_CREATE_BACKUP -> {
                 try {
-                    val json = FeedBackupManager.toJson(
-                        title = titleEdit.text?.toString()?.trim().orEmpty(),
-                        urls = urls,
-                        feedColors = feedColors
-                    )
+                    val prefs = buildPrefsFromForm(applicationContext.getWidgetPrefs(appWidgetId))
+                    val bookmarks = pendingBookmarks ?: BookmarkStore.getBookmarks(this)
+                    val json = FeedBackupManager.toJson(prefs, bookmarks)
                     contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { writer ->
                         writer.write(json)
                     } ?: throw IllegalStateException("Unable to open output stream")
                     Toast.makeText(this, R.string.backup_success, Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
-                    Log.e("RssWidgetConfigure", "Failed to save feed backup", e)
+                    Log.e("RssWidgetConfigure", "Failed to save backup", e)
                     Toast.makeText(this, R.string.backup_failed, Toast.LENGTH_SHORT).show()
                 }
             }
@@ -397,19 +352,11 @@ class RssWidgetConfigureActivity : Activity() {
                     val json = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                         ?: throw IllegalStateException("Unable to open input stream")
                     val backup = FeedBackupManager.fromJson(json)
-                    urls.clear()
-                    urls.addAll(backup.urls)
-                    feedColors.clear()
-                    backup.urls.forEach { url ->
-                        feedColors[url] = backup.feedColors[url]
-                    }
-                    if (backup.title.isNotBlank()) {
-                        titleEdit.setText(backup.title)
-                    }
-                    refreshSourcesList()
+                    applyBackupToForm(backup)
+                    pendingBookmarks = backup.bookmarks
                     Toast.makeText(this, R.string.restore_success, Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
-                    Log.e("RssWidgetConfigure", "Failed to restore feed backup", e)
+                    Log.e("RssWidgetConfigure", "Failed to restore backup", e)
                     Toast.makeText(this, R.string.restore_failed, Toast.LENGTH_SHORT).show()
                 }
             }
@@ -602,34 +549,121 @@ class RssWidgetConfigureActivity : Activity() {
     }
 
     private fun restoreConfig() {
-        val prefs = applicationContext.getWidgetPrefs(appWidgetId)
+        applyPrefsToUi(applicationContext.getWidgetPrefs(appWidgetId))
+    }
+
+    private fun applyBackupToForm(backup: FeedBackup) {
+        val settings = backup.settings
+        if (settings != null) {
+            applyPrefsToUi(
+                settings.copy(
+                    title = backup.title,
+                    urls = backup.urls.toSet(),
+                    feedColors = backup.feedColors
+                )
+            )
+        } else {
+            urls.clear()
+            urls.addAll(backup.urls)
+            feedColors.clear()
+            backup.urls.forEach { url ->
+                feedColors[url] = backup.feedColors[url]
+            }
+            refreshSourcesList()
+            if (backup.title.isNotBlank()) {
+                titleEdit.setText(backup.title)
+            }
+        }
+    }
+
+    private fun buildPrefsFromForm(oldPrefs: WidgetPrefs): WidgetPrefs {
+        val title = titleEdit.text?.toString()?.trim().orEmpty()
+        val themeMode = when (themeToggleGroup.checkedButtonId) {
+            R.id.btn_theme_light -> ThemeMode.LIGHT
+            R.id.btn_theme_dark -> ThemeMode.DARK
+            else -> ThemeMode.SYSTEM
+        }
+        val selectedActiveHours = activeHoursOptions[activeHoursSpinner.selectedItemPosition].second
+        val selectedFontFamily = fontFamilies[fontFamilySpinner.selectedItemPosition].second
+        return WidgetPrefs(
+            urls = urls.toSet(),
+            title = title,
+            maxItems = slider.value.toInt(),
+            showDescription = switchDescription.isChecked,
+            showImages = switchImages.isChecked,
+            imageOnRight = switchImageOnRight.isChecked,
+            descriptionLength = if (switchTrimDescription.isChecked) sliderTrimDescription.value.toInt() else -1,
+            transparency = transparencySlider.value,
+            fontScale = fontScaleSlider.value,
+            showSource = switchSource.isChecked,
+            dateFormat = when (toggleButtonGroup.checkedButtonId) {
+                R.id.btn_date_relative -> "relative"
+                R.id.btn_date_absolute -> "absolute"
+                else -> "off"
+            },
+            use24HourTime = switch24HourTime.isChecked,
+            boldTitles = titleWeightToggleGroup.checkedButtonId == R.id.btn_title_weight_bold,
+            useFeedTitleAsSource = switchFeedTitleSource.isChecked,
+            updateInterval = intervalValues[updateIntervalSpinner.selectedItemPosition],
+            dimReadItems = oldPrefs.dimReadItems,
+            readerType = ReaderType.entries[openLinkSpinner.selectedItemPosition],
+            showHeaderBar = switchShowHeaderBar.isChecked,
+            themeMode = themeMode,
+            compactMode = switchCompactMode.isChecked,
+            lastUpdated = 0L,
+            feedColors = feedColors.toMap(),
+            fontFamily = selectedFontFamily,
+            titleColor = selectedTitleColor,
+            descColor = selectedDescColor,
+            showRefreshButton = switchShowRefreshButton.isChecked,
+            readFilterMode = oldPrefs.readFilterMode,
+            activeHoursStart = selectedActiveHours.first,
+            activeHoursEnd = selectedActiveHours.second,
+            bookmarksOnly = oldPrefs.bookmarksOnly,
+            enableLogs = switchEnableLogs.isChecked
+        )
+    }
+
+    private fun applyPendingBookmarks() {
+        val bookmarks = pendingBookmarks ?: return
+        pendingBookmarks = null
+        BookmarkStore.replaceAll(applicationContext, bookmarks)
+        val manager = AppWidgetManager.getInstance(applicationContext)
+        manager.getAppWidgetIds(ComponentName(applicationContext, RssWidgetProvider::class.java))
+            .forEach { manager.notifyAppWidgetViewDataChanged(it, R.id.widget_list) }
+    }
+
+    private fun applyPrefsToUi(prefs: WidgetPrefs) {
         urls.clear()
         urls.addAll(prefs.urls)
         feedColors.clear()
         feedColors.putAll(prefs.feedColors)
         refreshSourcesList()
 
-        if (!prefs.title.isNullOrEmpty()) {
-            titleEdit.setText(prefs.title)
-        }
-        slider.value = prefs.maxItems.toFloat()
-        labelMaxItems.text = getString(R.string.max_items_to_display, prefs.maxItems)
+        titleEdit.setText(prefs.title)
+        val maxItems = prefs.maxItems.coerceIn(1, 250)
+        slider.value = maxItems.toFloat()
+        labelMaxItems.text = getString(R.string.max_items_to_display, maxItems)
         switchDescription.isChecked = prefs.showDescription
         switchImages.isChecked = prefs.showImages
         switchImageOnRight.isChecked = prefs.imageOnRight
-        if (prefs.showDescription) {
-            switchTrimDescription.visibility = View.VISIBLE
-        }
-        if (prefs.showDescription && prefs.descriptionLength > 0) {
-            switchTrimDescription.isChecked = true
-            sliderTrimDescription.visibility = View.VISIBLE
-            sliderTrimDescription.value = prefs.descriptionLength.toFloat()
+        val trimEnabled = prefs.showDescription && prefs.descriptionLength > 0
+        switchTrimDescription.visibility = if (prefs.showDescription) View.VISIBLE else View.GONE
+        switchTrimDescription.isChecked = trimEnabled
+        sliderTrimDescription.visibility = if (trimEnabled) View.VISIBLE else View.GONE
+        if (trimEnabled) {
+            val trimmed = ((prefs.descriptionLength.coerceIn(100, 5000) / 10) * 10).toFloat()
+            sliderTrimDescription.value = trimmed
             switchTrimDescription.text =
-                getString(R.string.trim_description_length, prefs.descriptionLength)
+                getString(R.string.trim_description_length, trimmed.toInt())
+        } else {
+            switchTrimDescription.text = getString(R.string.trim_description)
         }
-        transparencySlider.value = prefs.transparency
+        val transparency = prefs.transparency.coerceIn(0f, 100f)
+        transparencySlider.value = transparency
         labelTransparency.text = getString(R.string.widget_transparency, transparencySlider.value.toInt())
-        fontScaleSlider.value = prefs.fontScale
+        val fontScale = prefs.fontScale.coerceIn(0.5f, 2f)
+        fontScaleSlider.value = fontScale
         labelFontScale.text = getString(R.string.font_scale, fontScaleSlider.value)
         switchSource.isChecked = prefs.showSource
         val dateBtnId = when (prefs.dateFormat) {
@@ -644,13 +678,13 @@ class RssWidgetConfigureActivity : Activity() {
         )
         switchFeedTitleSource.isChecked = prefs.useFeedTitleAsSource
         switchEnableLogs.isChecked = prefs.enableLogs
-        val intervalIdx = intervalValues.indexOf(prefs.updateInterval)
+        val intervalIdx = intervalValues.indexOf(prefs.updateInterval).coerceAtLeast(0)
         updateIntervalSpinner.setSelection(intervalIdx)
         val activeHoursIdx = activeHoursOptions.indexOfFirst {
             it.second.first == prefs.activeHoursStart && it.second.second == prefs.activeHoursEnd
         }.coerceAtLeast(0)
         activeHoursSpinner.setSelection(activeHoursIdx)
-        openLinkSpinner.setSelection(prefs.readerType.ordinal)
+        openLinkSpinner.setSelection(prefs.readerType.ordinal.coerceIn(0, ReaderType.entries.lastIndex))
         switchShowHeaderBar.isChecked = prefs.showHeaderBar
         titleInputLayout.visibility = if (switchShowHeaderBar.isChecked) View.VISIBLE else View.GONE
         titleEdit.visibility = if (switchShowHeaderBar.isChecked) View.VISIBLE else View.GONE
@@ -674,6 +708,7 @@ class RssWidgetConfigureActivity : Activity() {
         themeToggleGroup.check(themeBtnId)
         switchCompactMode.isChecked = prefs.compactMode
     }
+
 }
 
 private const val REQUEST_CREATE_BACKUP = 4101

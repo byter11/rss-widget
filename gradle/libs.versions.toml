@@ -11,6 +11,7 @@ prettytime = "5.0.8.Final"
 rome = "2.1.0"
 workRuntimeKtx = "2.10.4"
 room = "2.8.0"
+jsonVersion = "20240303"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -26,6 +27,7 @@ rome-core = { module = "com.rometools:rome", version.ref = "rome" }
 rome-modules = { module = "com.rometools:rome-modules", version.ref = "rome" }
 androidx-core = { group = "androidx.core", name = "core", version = "1.13.1" }
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workRuntimeKtx" }
+json = { module = "org.json:json", version.ref = "jsonVersion" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

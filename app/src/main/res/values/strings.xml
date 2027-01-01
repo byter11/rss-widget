@@ -116,5 +116,7 @@
     <string name="widget_logs_title">Logs</string>
     <string name="widget_logs_title_for">%1$s logs</string>
     <string name="widget_logs_empty">No logs from the last refresh.</string>
-    <string name="enable_widget_logs">Enable widget logs</string>
+    <string name="debug_mode">Debug mode</string>
+    <string name="section_debug">Debug</string>
+    <string name="section_debug_desc">Diagnostics and troubleshooting</string>
 </resources>

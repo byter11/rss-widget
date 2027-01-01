@@ -104,4 +104,9 @@
     <string name="bookmark_removed">Bookmark removed</string>
     <string name="share_via">Share article via</string>
     <string name="open_source_site">Open source site</string>
+    <string name="back">Back</string>
+    <string name="open_in_browser">Open in browser</string>
+    <string name="reader_mode">Reader mode</string>
+    <string name="invert_colors">Invert colors</string>
+    <string name="more_options">More options</string>
 </resources>

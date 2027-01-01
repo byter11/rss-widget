@@ -25,27 +25,79 @@
                     android:layout_height="match_parent"
                     android:background="#00FFFFFF" />
 
-                <ImageButton
-                    android:id="@+id/btn_open_source"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                <LinearLayout
+                    android:id="@+id/toolbar_start"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_gravity="start|center_vertical"
-                    android:layout_marginStart="2dp"
-                    android:background="@android:color/transparent"
-                    android:contentDescription="@string/open_source_site"
-                    android:padding="5dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_account"
-                    android:tint="?android:attr/textColorPrimary" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="2dp">
+
+                    <ImageButton
+                        android:id="@+id/btn_back"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:background="@android:color/transparent"
+                        android:contentDescription="@string/back"
+                        android:padding="5dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_arrow_back"
+                        android:tint="?android:attr/textColorPrimary" />
+
+                    <ImageButton
+                        android:id="@+id/btn_refresh"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:background="@android:color/transparent"
+                        android:contentDescription="@string/refresh"
+                        android:padding="5dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_refresh"
+                        android:tint="?android:attr/textColorPrimary" />
+
+                    <ImageButton
+                        android:id="@+id/btn_open_browser"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:background="@android:color/transparent"
+                        android:contentDescription="@string/open_in_browser"
+                        android:padding="5dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_language"
+                        android:tint="?android:attr/textColorPrimary" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/sheet_actions"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_gravity="end|center_vertical"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingEnd="2dp">
+
+                    <ImageButton
+                        android:id="@+id/btn_reader"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:background="@android:color/transparent"
+                        android:contentDescription="@string/reader_mode"
+                        android:padding="5dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_book"
+                        android:tint="?android:attr/textColorPrimary" />
+
+                    <ImageButton
+                        android:id="@+id/btn_invert"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:background="@android:color/transparent"
+                        android:contentDescription="@string/invert_colors"
+                        android:padding="5dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_invert_colors"
+                        android:tint="?android:attr/textColorPrimary" />
 
                     <ImageButton
                         android:id="@+id/btn_bookmark"
@@ -67,6 +119,17 @@
                         android:padding="5dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_share"
+                        android:tint="?android:attr/textColorPrimary" />
+
+                    <ImageButton
+                        android:id="@+id/btn_more"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:background="@android:color/transparent"
+                        android:contentDescription="@string/more_options"
+                        android:padding="5dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_more_vert"
                         android:tint="?android:attr/textColorPrimary" />
                 </LinearLayout>
             </FrameLayout>

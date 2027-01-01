@@ -4,23 +4,24 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
 import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.WebView
-import android.webkit.WebResourceRequest
-import android.content.Intent
-import android.content.ActivityNotFoundException
-import android.net.Uri
 import android.webkit.CookieManager
-import android.os.Build
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.Toast
-import androidx.annotation.RequiresApi
+import android.content.Intent
+import android.content.ActivityNotFoundException
+import android.os.Build
 import com.byterdevs.rsswidget.Bookmark
 import com.byterdevs.rsswidget.BookmarkStore
 import com.byterdevs.rsswidget.R
@@ -40,10 +41,14 @@ class BottomSheetWebView(
     private var mCurrentWebViewScrollY = 0
     private var mDragHandleActive = false
     private var mDismissed = false
-    private var readabilityDoneOnce = false
+    private var mReaderModeApplied = false
+    private var mReaderModeEnabled = readerable
+    private var mInvertColors = false
     private var mArticleBookmark: Bookmark? = bookmark
     private val mAppWidgetId = appWidgetId
     private lateinit var mBookmarkButton: ImageButton
+    private lateinit var mReaderButton: ImageButton
+    private lateinit var mInvertButton: ImageButton
     private var mSourceHost: String? = null
     private var mSourceUrl: String? = null
     private var mAllowSameSiteNavigation = false
@@ -53,9 +58,9 @@ class BottomSheetWebView(
         inflateLayout(context)
         setupBottomSheetBehaviour()
         setupWebView(readerable)
-        setupSourceButton()
         setupListeners(activity)
         setupSheetActions(activity)
+        setupToolbar(activity)
     }
 
     private fun inflateLayout(context: Context) {
@@ -70,7 +75,7 @@ class BottomSheetWebView(
     private fun setupBottomSheetBehaviour() {
         val dragHandle = findViewById<BottomSheetDragHandleView>(R.id.drag_handle)
         @SuppressLint("ClickableViewAccessibility")
-        dragHandle.setOnTouchListener(object: OnTouchListener {
+        dragHandle.setOnTouchListener(object : OnTouchListener {
             override fun onTouch(v: View?, event: MotionEvent?): Boolean {
                 when (event?.action) {
                     MotionEvent.ACTION_DOWN -> {
@@ -79,7 +84,6 @@ class BottomSheetWebView(
                     }
                     MotionEvent.ACTION_UP -> {
                         mDragHandleActive = false
-                        // Call performClick() to handle the click action
                         v?.performClick()
                         return true
                     }
@@ -101,8 +105,7 @@ class BottomSheetWebView(
 
                     override fun onStateChanged(bottomSheet: View, newState: Int) {
                         if (newState == BottomSheetBehavior.STATE_DRAGGING && mCurrentWebViewScrollY > 0 && !mDragHandleActive) {
-                            // this is where we check if webview can scroll up or not and based on that we let BottomSheet close on scroll down
-                            behaviour.setState(BottomSheetBehavior.STATE_EXPANDED);
+                            behaviour.setState(BottomSheetBehavior.STATE_EXPANDED)
                         } else if (newState == BottomSheetBehavior.STATE_HIDDEN) {
                             close()
                         }
@@ -123,13 +126,13 @@ class BottomSheetWebView(
         }
         // Page scripts must run during parsing. Reader view waits for extraction instead.
         webView.settings.apply {
-            javaScriptEnabled = !readerable
+            javaScriptEnabled = !mReaderModeEnabled
             domStorageEnabled = true
             allowFileAccess = false
             allowContentAccess = false
         }
 
-        readabilityDoneOnce = false
+        mReaderModeApplied = false
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             webView.settings.isAlgorithmicDarkeningAllowed = true
@@ -152,19 +155,31 @@ class BottomSheetWebView(
                 return false
             }
 
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                mReaderModeApplied = false
+                mProgressBar.visibility = VISIBLE
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
 
-                if (readerable && !readabilityDoneOnce) {
+                if (mReaderModeEnabled && !mReaderModeApplied) {
                     webView.settings.javaScriptEnabled = true
                     val js = context.resources.openRawResource(R.raw.readability)
                         .bufferedReader().use { it.readText() }
                     view?.evaluateJavascript(js, null)
-                    readabilityDoneOnce = true
+                    mReaderModeApplied = true
+                } else if (!mReaderModeEnabled) {
+                    webView.settings.javaScriptEnabled = true
+                }
+                if (mInvertColors) {
+                    applyInvertColors(true)
                 }
 
                 progressBar.visibility = GONE
                 updateBookmarkIcon()
+                updateControlStates()
             }
         }
 
@@ -174,6 +189,40 @@ class BottomSheetWebView(
                 mCurrentWebViewScrollY = currentVerticalScroll
             }
         }
+    }
+
+    private fun setupToolbar(activity: Activity) {
+        mReaderButton = findViewById(R.id.btn_reader)
+        mInvertButton = findViewById(R.id.btn_invert)
+
+        findViewById<ImageButton>(R.id.btn_back).setOnClickListener {
+            val webView = findViewById<ObservableWebView>(R.id.webView)
+            if (webView.canGoBack()) {
+                webView.goBack()
+            } else {
+                mBottomSheetDialog.dismiss()
+            }
+        }
+
+        findViewById<ImageButton>(R.id.btn_refresh).setOnClickListener {
+            val webView = findViewById<ObservableWebView>(R.id.webView)
+            mProgressBar.visibility = VISIBLE
+            webView.reload()
+        }
+
+        findViewById<ImageButton>(R.id.btn_open_browser).setOnClickListener {
+            val url = currentArticleUrl() ?: return@setOnClickListener
+            try {
+                activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (e: ActivityNotFoundException) {
+                // No browser available
+            }
+        }
+
+        mReaderButton.setOnClickListener { toggleReaderMode() }
+        mInvertButton.setOnClickListener { toggleInvertColors() }
+        findViewById<ImageButton>(R.id.btn_more).setOnClickListener { showMoreMenu() }
+        updateControlStates()
     }
 
     private fun setupSheetActions(activity: Activity) {
@@ -211,6 +260,77 @@ class BottomSheetWebView(
         updateBookmarkIcon()
     }
 
+    private fun toggleReaderMode() {
+        val webView = findViewById<ObservableWebView>(R.id.webView)
+        val url = currentArticleUrl() ?: return
+        mReaderModeEnabled = !mReaderModeEnabled
+        mReaderModeApplied = false
+        mProgressBar.visibility = VISIBLE
+        webView.settings.javaScriptEnabled = !mReaderModeEnabled
+        webView.loadUrl(url)
+        updateControlStates()
+    }
+
+    private fun toggleInvertColors() {
+        mInvertColors = !mInvertColors
+        updateControlStates()
+        applyInvertColors(mInvertColors)
+    }
+
+    private fun applyInvertColors(enabled: Boolean) {
+        val webView = findViewById<ObservableWebView>(R.id.webView)
+        val js = if (enabled) {
+            """
+            (function() {
+                var id = 'homefeed-invert-style';
+                if (document.getElementById(id)) return;
+                var style = document.createElement('style');
+                style.id = id;
+                style.textContent = 'html{filter:invert(1) hue-rotate(180deg)!important;background:#111!important}img,video,picture,canvas,svg{filter:invert(1) hue-rotate(180deg)!important}';
+                document.documentElement.appendChild(style);
+            })();
+            """.trimIndent()
+        } else {
+            """
+            (function() {
+                var element = document.getElementById('homefeed-invert-style');
+                if (element) element.remove();
+            })();
+            """.trimIndent()
+        }
+        webView.evaluateJavascript(js, null)
+    }
+
+    private fun showMoreMenu() {
+        val popup = PopupMenu(context, findViewById(R.id.btn_more))
+        popup.menu.add(0, MENU_OPEN_SOURCE, 0, R.string.open_source_site)
+        popup.setOnMenuItemClickListener { item ->
+            if (item.itemId == MENU_OPEN_SOURCE) {
+                openSourceSite()
+                true
+            } else {
+                false
+            }
+        }
+        popup.show()
+    }
+
+    private fun openSourceSite() {
+        val sourceUrl = mSourceUrl ?: return
+        mAllowSameSiteNavigation = true
+        mProgressBar.visibility = VISIBLE
+        findViewById<ObservableWebView>(R.id.webView).loadUrl(sourceUrl)
+    }
+
+    private fun updateControlStates() {
+        if (::mReaderButton.isInitialized) {
+            mReaderButton.alpha = if (mReaderModeEnabled) 1f else 0.5f
+        }
+        if (::mInvertButton.isInitialized) {
+            mInvertButton.alpha = if (mInvertColors) 1f else 0.5f
+        }
+    }
+
     private fun currentArticleUrl(): String? {
         val webView = findViewById<ObservableWebView>(R.id.webView)
         val current = webView.url
@@ -242,17 +362,6 @@ class BottomSheetWebView(
         )
     }
 
-
-    private fun setupSourceButton() {
-        findViewById<View>(R.id.btn_open_source).setOnClickListener {
-            val sourceUrl = mSourceUrl ?: return@setOnClickListener
-            mAllowSameSiteNavigation = true
-            mProgressBar.visibility = VISIBLE
-            findViewById<ObservableWebView>(R.id.webView).loadUrl(sourceUrl)
-        }
-    }
-
-
     private fun setupListeners(activity: Activity) {
         mBottomSheetDialog.setOnDismissListener {
             Log.d("BottomSheetWebView", "finish")
@@ -272,6 +381,7 @@ class BottomSheetWebView(
         findViewById<ObservableWebView>(R.id.webView).loadUrl(url)
         mBottomSheetDialog.show()
         updateBookmarkIcon()
+        updateControlStates()
     }
 
     fun close() {
@@ -286,5 +396,9 @@ class BottomSheetWebView(
         (parent as? ViewGroup)?.removeView(this)
         mBottomSheetDialog.dismiss()
         mDismissed = true
+    }
+
+    companion object {
+        private const val MENU_OPEN_SOURCE = 1
     }
 }

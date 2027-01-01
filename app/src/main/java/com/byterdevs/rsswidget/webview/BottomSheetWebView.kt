@@ -11,6 +11,8 @@ import android.webkit.WebView
 import android.webkit.WebResourceRequest
 import android.content.Intent
 import android.content.ActivityNotFoundException
+import android.net.Uri
+import android.webkit.CookieManager
 import android.os.Build
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -28,6 +30,7 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
     private var mDragHandleActive = false
     private var mDismissed = false
     private var readabilityDoneOnce = false
+    private var mInitialHost: String? = null
 
     init {
         inflateLayout(context)
@@ -94,6 +97,10 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
     private fun setupWebView(readerable: Boolean) {
         val progressBar = findViewById<LinearLayout>(R.id.reader_progress)
         val webView = findViewById<ObservableWebView>(R.id.webView)
+        CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            setAcceptThirdPartyCookies(webView, true)
+        }
         // Page scripts must run during parsing. Reader view waits for extraction instead.
         webView.settings.apply {
             javaScriptEnabled = !readerable
@@ -111,6 +118,10 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url ?: return false
                 if (url.scheme == "http" || url.scheme == "https") {
+                    val currentHost = view?.url?.let { Uri.parse(it).host } ?: mInitialHost
+                    if (isSameSiteHost(currentHost, url.host)) {
+                        return false
+                    }
                     val context = view?.context ?: return false
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW, url))
@@ -154,6 +165,7 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
     }
 
     fun showWithUrl(url: String) {
+        mInitialHost = Uri.parse(url).host
         findViewById<ObservableWebView>(R.id.webView).loadUrl(url)
         mBottomSheetDialog.show()
     }

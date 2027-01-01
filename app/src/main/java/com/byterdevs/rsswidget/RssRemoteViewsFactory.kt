@@ -70,7 +70,6 @@ class RssRemoteViewsFactory(
     private var items = mutableListOf<RssItem>()
     private lateinit var prefs: WidgetPrefs
     private var error: Boolean = false
-    private var isRefreshing = false
     private val refreshLock = Any()
 
     override fun onCreate() {
@@ -134,25 +133,17 @@ class RssRemoteViewsFactory(
                 items.clear()
                 items.add(RssItem("Failed to load RSS feed", "Verify the URL and add the widget again.", ""))
             }
-        } finally {
-            isRefreshing = false
         }
     }
 
     override fun onDataSetChanged() {
         Log.d("RssRemoteViewsFactory", "onDataSetChanged start: id=$appWidgetId")
         synchronized(refreshLock) {
-            if (isRefreshing) {
-                Log.d("RssRemoteViewsFactory", "Refresh already in progress, ignoring this request.")
-                return
-            }
-            isRefreshing = true
+            prefs = context.getWidgetPrefs(appWidgetId)
+            Log.d("RssRemoteViewsFactory", "onDataSetChanged: prefs reloaded, compact=${prefs.compactMode}")
+            error = false
+            loadItems()
         }
-        prefs = context.getWidgetPrefs(appWidgetId)
-        Log.d("RssRemoteViewsFactory", "onDataSetChanged: prefs reloaded, compact=${prefs.compactMode}")
-        error = false
-
-        loadItems()
     }
 
     override fun getCount(): Int {

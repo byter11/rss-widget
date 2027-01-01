@@ -3,6 +3,7 @@ package com.byterdevs.rsswidget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.util.TypedValue
@@ -14,6 +15,7 @@ import androidx.work.WorkManager
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import java.util.Date
 import java.util.concurrent.TimeUnit
@@ -28,6 +30,7 @@ class RssWidgetProvider : AppWidgetProvider() {
         Log.d("RssWidgetProvider", "onUpdate: ids=${appWidgetIds.joinToString()}")
         for (appWidgetId in appWidgetIds) {
             updateAppWidget(context, appWidgetManager, appWidgetId)
+            scheduleWidgetWork(context, appWidgetId)
         }
     }
 
@@ -58,7 +61,15 @@ class RssWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         Log.d("RssWidgetProvider", "onReceive: action=${intent.action}")
 
-        if (intent.action == "com.byterdevs.rsswidget.ACTION_REFRESH") {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+            val ids = appWidgetManager.getAppWidgetIds(ComponentName(context, RssWidgetProvider::class.java))
+            Log.d("RssWidgetProvider", "onReceive: ${intent.action} refreshing widgets ${ids.joinToString()}")
+            for (appWidgetId in ids) {
+                updateAppWidget(context, appWidgetManager, appWidgetId)
+                scheduleWidgetWork(context, appWidgetId)
+            }
+        } else if (intent.action == "com.byterdevs.rsswidget.ACTION_REFRESH") {
             val appWidgetId = intent.getIntExtra(
                 AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID
             )
@@ -76,6 +87,7 @@ class RssWidgetProvider : AppWidgetProvider() {
                     )
                     .build()
                 WorkManager.getInstance(context).enqueue(workRequest)
+                enqueuePeriodicUpdate(context, appWidgetId)
                 Log.d("RssWidgetProvider", "onReceive: Enqueued worker for refresh")
             }
         } else if (intent.action == ACTION_TOGGLE_BOOKMARKS) {
@@ -275,9 +287,30 @@ class RssWidgetProvider : AppWidgetProvider() {
 
             Log.d("RssWidgetProvider", "updateAppWidget: notifying data change")
             appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_list)
+        }
 
-            Log.d("RssWidgetProvider", "updateAppWidget: enqueuing periodic update")
+        private fun scheduleWidgetWork(context: Context, appWidgetId: Int) {
+            val prefs = context.getWidgetPrefs(appWidgetId)
+            if (prefs.urls.isEmpty()) return
             enqueuePeriodicUpdate(context, appWidgetId)
+            enqueueImmediateRefresh(context, appWidgetId)
+        }
+
+        private fun enqueueImmediateRefresh(context: Context, appWidgetId: Int) {
+            val workRequest = OneTimeWorkRequestBuilder<RssWidgetUpdateWorker>()
+                .addTag("rss_widget_immediate_refresh_$appWidgetId")
+                .setInputData(
+                    Data.Builder()
+                        .putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                        .putBoolean("hardRefresh", false)
+                        .build()
+                )
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "rss_widget_immediate_refresh_$appWidgetId",
+                ExistingWorkPolicy.KEEP,
+                workRequest
+            )
         }
 
         private fun enqueuePeriodicUpdate(context: Context, appWidgetId: Int) {

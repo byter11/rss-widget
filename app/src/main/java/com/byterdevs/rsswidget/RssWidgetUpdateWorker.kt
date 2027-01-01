@@ -39,33 +39,36 @@ class RssWidgetUpdateWorker(
             Log.e("RssWidgetUpdateWorker", "Invalid appWidgetId received in worker")
             return Result.failure()
         }
-        val hardRefresh = inputData.getBoolean("hardRefresh", false)
-        Log.d("RssWidgetUpdateWorker", "doWork: hardRefresh=$hardRefresh")
+        synchronized(widgetLock(appWidgetId)) {
+            val hardRefresh = inputData.getBoolean("hardRefresh", false)
+            Log.d("RssWidgetUpdateWorker", "doWork: hardRefresh=$hardRefresh")
 
-        val prefs = applicationContext.getWidgetPrefs(appWidgetId)
-        if (!hardRefresh && !isWithinActiveHours(prefs)) {
-            Log.d("RssWidgetUpdateWorker", "Skipping background refresh outside active hours (${prefs.activeHoursStart} to ${prefs.activeHoursEnd})")
+            val prefs = applicationContext.getWidgetPrefs(appWidgetId)
+            if (!hardRefresh && !isWithinActiveHours(prefs)) {
+                Log.d("RssWidgetUpdateWorker", "Skipping background refresh outside active hours (${prefs.activeHoursStart} to ${prefs.activeHoursEnd})")
+                return Result.success()
+            }
+
+            val appWidgetManager = AppWidgetManager.getInstance(applicationContext)
+            val db = RssDatabase.getInstance(applicationContext)
+            val dao = db.rssItemDao()
+
+            if (hardRefresh) {
+                Log.d("RssWidgetUpdateWorker", "doWork: clearing items for widget $appWidgetId")
+                runBlocking { dao.clearItemsForWidget(appWidgetId) }
+                val currentPrefs = applicationContext.getWidgetPrefs(appWidgetId)
+                if (currentPrefs.lastError != null) {
+                    applicationContext.setWidgetPrefs(appWidgetId, currentPrefs.copy(lastError = null))
+                }
+                RssWidgetProvider.updateAppWidget(applicationContext, appWidgetManager, appWidgetId)
+            }
+
+            updateRssFeed(appWidgetId, dao)
+            Log.d("RssWidgetUpdateWorker", "doWork: calling updateAppWidget after feed fetch")
+            RssWidgetProvider.updateAppWidget(applicationContext, appWidgetManager, appWidgetId)
             return Result.success()
         }
 
-        val appWidgetManager = AppWidgetManager.getInstance(applicationContext)
-        val db = RssDatabase.getInstance(applicationContext)
-        val dao = db.rssItemDao()
-
-        if (hardRefresh) {
-            Log.d("RssWidgetUpdateWorker", "doWork: clearing items for widget $appWidgetId")
-            runBlocking { dao.clearItemsForWidget(appWidgetId) }
-            val currentPrefs = applicationContext.getWidgetPrefs(appWidgetId)
-            if (currentPrefs.lastError != null) {
-                applicationContext.setWidgetPrefs(appWidgetId, currentPrefs.copy(lastError = null))
-            }
-            RssWidgetProvider.updateAppWidget(applicationContext, appWidgetManager, appWidgetId)
-        }
-
-        updateRssFeed(appWidgetId, dao)
-        Log.d("RssWidgetUpdateWorker", "doWork: calling updateAppWidget after feed fetch")
-        RssWidgetProvider.updateAppWidget(applicationContext, appWidgetManager, appWidgetId)
-        return Result.success()
     }
 
     private data class FeedFetchResult(
@@ -188,6 +191,10 @@ class RssWidgetUpdateWorker(
     }
 
     companion object {
+        private val widgetLocks = java.util.concurrent.ConcurrentHashMap<Int, Any>()
+
+        private fun widgetLock(appWidgetId: Int): Any = widgetLocks.getOrPut(appWidgetId) { Any() }
+
         private val IMG_REGEX = Regex("""<img[^>]+src\s*=\s*['"]([^'"]+)['"]""", RegexOption.IGNORE_CASE)
 
         fun extractFirstImageUrl(html: String?): String? {

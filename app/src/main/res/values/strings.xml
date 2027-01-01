@@ -119,4 +119,6 @@
     <string name="debug_mode">Debug mode</string>
     <string name="section_debug">Debug</string>
     <string name="section_debug_desc">Diagnostics and troubleshooting</string>
+    <string name="title_weight_normal">Normal</string>
+    <string name="title_weight_bold">Bold</string>
 </resources>

@@ -67,7 +67,7 @@ class RssWidgetConfigureActivity : Activity() {
     private val fontScaleSlider: Slider get() = findViewById(R.id.slider_font_scale)
     private val labelFontScale: MaterialTextView get() = findViewById(R.id.label_font_scale)
     private val fontFamilySpinner: Spinner get() = findViewById(R.id.spinner_font_family)
-    private val switchBoldTitles: MaterialSwitch get() = findViewById(R.id.switch_bold_titles)
+    private val titleWeightToggleGroup: MaterialButtonToggleGroup get() = findViewById(R.id.title_weight_toggle_group)
     private val switchFeedTitleSource: MaterialSwitch get() = findViewById(R.id.switch_feed_title_source)
     private val switch24HourTime: MaterialSwitch get() = findViewById(R.id.switch_24_hour_time)
     private val switchEnableLogs: MaterialSwitch get() = findViewById(R.id.switch_enable_logs)
@@ -330,7 +330,7 @@ class RssWidgetConfigureActivity : Activity() {
                     else -> "off"
                 },
                 use24HourTime = switch24HourTime.isChecked,
-                boldTitles = switchBoldTitles.isChecked,
+                boldTitles = titleWeightToggleGroup.checkedButtonId == R.id.btn_title_weight_bold,
                 useFeedTitleAsSource = switchFeedTitleSource.isChecked,
                 updateInterval = intervalValues[updateIntervalSpinner.selectedItemPosition],
                 readerType = ReaderType.entries[openLinkSpinner.selectedItemPosition],
@@ -639,7 +639,9 @@ class RssWidgetConfigureActivity : Activity() {
         }
         toggleButtonGroup.check(dateBtnId)
         switch24HourTime.isChecked = prefs.use24HourTime
-        switchBoldTitles.isChecked = prefs.boldTitles
+        titleWeightToggleGroup.check(
+            if (prefs.boldTitles) R.id.btn_title_weight_bold else R.id.btn_title_weight_normal
+        )
         switchFeedTitleSource.isChecked = prefs.useFeedTitleAsSource
         switchEnableLogs.isChecked = prefs.enableLogs
         val intervalIdx = intervalValues.indexOf(prefs.updateInterval)

@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Rect
 import android.net.Uri
 import android.util.Log
 import android.view.MotionEvent
@@ -32,7 +33,6 @@ import com.byterdevs.rsswidget.BookmarkStore
 import com.byterdevs.rsswidget.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.bottomsheet.BottomSheetDragHandleView
 
 class BottomSheetWebView(
     context: Context,
@@ -44,7 +44,7 @@ class BottomSheetWebView(
 
     private val mBottomSheetDialog: BottomSheetDialog = BottomSheetDialog(context, R.style.ModalBottomSheetDialog)
     private var mCurrentWebViewScrollY = 0
-    private var mDragHandleActive = false
+    private var mTouchStartedInHeader = false
     private var mDismissed = false
     private var mReaderModeApplied = false
     private var mReaderModeEnabled = readerable
@@ -78,26 +78,6 @@ class BottomSheetWebView(
     }
 
     private fun setupBottomSheetBehaviour() {
-        val dragHandle = findViewById<BottomSheetDragHandleView>(R.id.drag_handle)
-        dragHandle.setOnTouchListener { v, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    mDragHandleActive = true
-                    true
-                }
-                MotionEvent.ACTION_UP -> {
-                    mDragHandleActive = false
-                    v.performClick()
-                    true
-                }
-                MotionEvent.ACTION_CANCEL -> {
-                    mDragHandleActive = false
-                    false
-                }
-                else -> false
-            }
-        }
-
         (parent as? View)?.let { view ->
             BottomSheetBehavior.from(view).let { behaviour ->
                 behaviour.addBottomSheetCallback(object :
@@ -107,7 +87,7 @@ class BottomSheetWebView(
 
                     override fun onStateChanged(bottomSheet: View, newState: Int) {
                         if (newState == BottomSheetBehavior.STATE_DRAGGING &&
-                            mCurrentWebViewScrollY > 0 && !mDragHandleActive
+                            mCurrentWebViewScrollY > 0 && !mTouchStartedInHeader
                         ) {
                             behaviour.setState(BottomSheetBehavior.STATE_EXPANDED)
                         } else if (newState == BottomSheetBehavior.STATE_HIDDEN) {
@@ -117,6 +97,19 @@ class BottomSheetWebView(
                 })
             }
         }
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val header = findViewById<View>(R.id.sheet_header)
+                val rect = Rect()
+                mTouchStartedInHeader = header.getGlobalVisibleRect(rect) &&
+                        rect.contains(ev.rawX.toInt(), ev.rawY.toInt())
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> mTouchStartedInHeader = false
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     @SuppressLint("SetJavaScriptEnabled")

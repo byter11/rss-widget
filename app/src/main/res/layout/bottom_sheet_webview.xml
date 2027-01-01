@@ -17,7 +17,7 @@
             <FrameLayout
                 android:id="@+id/sheet_header"
                 android:layout_width="match_parent"
-                android:layout_height="48dp">
+                android:layout_height="40dp">
 
                 <com.google.android.material.bottomsheet.BottomSheetDragHandleView
                     android:id="@+id/drag_handle"
@@ -29,8 +29,7 @@
                 <LinearLayout
                     android:id="@+id/sheet_toolbar"
                     android:layout_width="match_parent"
-                    android:layout_height="28dp"
-                    android:layout_gravity="bottom"
+                    android:layout_height="match_parent"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -41,7 +40,7 @@
                         android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/back"
-                        android:padding="2dp"
+                        android:padding="8dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_arrow_back"
                         android:tint="?android:attr/textColorPrimary" />
@@ -53,7 +52,7 @@
                         android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/refresh"
-                        android:padding="2dp"
+                        android:padding="8dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_refresh"
                         android:tint="?android:attr/textColorPrimary" />
@@ -65,7 +64,7 @@
                         android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/open_in_browser"
-                        android:padding="2dp"
+                        android:padding="8dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_language"
                         android:tint="?android:attr/textColorPrimary" />
@@ -77,7 +76,7 @@
                         android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/reader_mode"
-                        android:padding="2dp"
+                        android:padding="8dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_book"
                         android:tint="?android:attr/textColorPrimary" />
@@ -89,7 +88,7 @@
                         android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/invert_colors"
-                        android:padding="2dp"
+                        android:padding="8dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_invert_colors"
                         android:tint="?android:attr/textColorPrimary" />
@@ -101,7 +100,7 @@
                         android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/bookmark_article"
-                        android:padding="2dp"
+                        android:padding="8dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_bookmark_outline"
                         android:tint="?android:attr/textColorPrimary" />
@@ -113,7 +112,7 @@
                         android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/share_article"
-                        android:padding="2dp"
+                        android:padding="8dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_share"
                         android:tint="?android:attr/textColorPrimary" />

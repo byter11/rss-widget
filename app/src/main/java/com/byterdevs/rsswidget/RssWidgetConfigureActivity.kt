@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -17,6 +18,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -31,6 +33,9 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 const val PREFS_NAME = "com.byterdevs.rsswidget.RssWidgetProvider"
 const val PREF_PREFIX_KEY = "rss_url_"
@@ -41,6 +46,8 @@ class RssWidgetConfigureActivity : Activity() {
     private val buttonAddFeed: MaterialButton get() = findViewById(R.id.button_add_feed)
     private val themeToggleGroup: MaterialButtonToggleGroup get() = findViewById(R.id.theme_toggle_group)
     private val addButton: MaterialButton get() = findViewById(R.id.button_add)
+    private val buttonBackupFeeds: MaterialButton get() = findViewById(R.id.button_backup_feeds)
+    private val buttonRestoreFeeds: MaterialButton get() = findViewById(R.id.button_restore_feeds)
     private val titleEdit: TextInputEditText get() = findViewById(R.id.edit_widget_title)
     private val titleInputLayout: com.google.android.material.textfield.TextInputLayout get() = findViewById(R.id.title_input_layout)
 
@@ -168,6 +175,34 @@ class RssWidgetConfigureActivity : Activity() {
                 buttonAddFeed.text = getString(R.string.add_feed)
                 urlInput.setText("")
                 refreshSourcesList()
+            }
+        }
+
+        buttonBackupFeeds.setOnClickListener {
+            val fileName = "homefeed-feeds-${SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())}.json"
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/json"
+                putExtra(Intent.EXTRA_TITLE, fileName)
+            }
+            try {
+                startActivityForResult(intent, REQUEST_CREATE_BACKUP)
+            } catch (e: Exception) {
+                Log.e("RssWidgetConfigure", "Unable to open backup file picker", e)
+                Toast.makeText(this, R.string.backup_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        buttonRestoreFeeds.setOnClickListener {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/json"
+            }
+            try {
+                startActivityForResult(intent, REQUEST_OPEN_BACKUP)
+            } catch (e: Exception) {
+                Log.e("RssWidgetConfigure", "Unable to open restore file picker", e)
+                Toast.makeText(this, R.string.restore_failed, Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -303,7 +338,8 @@ class RssWidgetConfigureActivity : Activity() {
                 showRefreshButton = switchShowRefreshButton.isChecked,
                 readFilterMode = oldPrefs.readFilterMode,
                 activeHoursStart = selectedActiveHours.first,
-                activeHoursEnd = selectedActiveHours.second
+                activeHoursEnd = selectedActiveHours.second,
+                bookmarksOnly = oldPrefs.bookmarksOnly
             )
 
             applicationContext.setWidgetPrefs(appWidgetId, prefs)
@@ -325,6 +361,51 @@ class RssWidgetConfigureActivity : Activity() {
         }
 
         restoreConfig()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK) return
+        val uri: Uri = data?.data ?: return
+        when (requestCode) {
+            REQUEST_CREATE_BACKUP -> {
+                try {
+                    val json = FeedBackupManager.toJson(
+                        title = titleEdit.text?.toString()?.trim().orEmpty(),
+                        urls = urls,
+                        feedColors = feedColors
+                    )
+                    contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { writer ->
+                        writer.write(json)
+                    } ?: throw IllegalStateException("Unable to open output stream")
+                    Toast.makeText(this, R.string.backup_success, Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Log.e("RssWidgetConfigure", "Failed to save feed backup", e)
+                    Toast.makeText(this, R.string.backup_failed, Toast.LENGTH_SHORT).show()
+                }
+            }
+            REQUEST_OPEN_BACKUP -> {
+                try {
+                    val json = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                        ?: throw IllegalStateException("Unable to open input stream")
+                    val backup = FeedBackupManager.fromJson(json)
+                    urls.clear()
+                    urls.addAll(backup.urls)
+                    feedColors.clear()
+                    backup.urls.forEach { url ->
+                        feedColors[url] = backup.feedColors[url]
+                    }
+                    if (backup.title.isNotBlank()) {
+                        titleEdit.setText(backup.title)
+                    }
+                    refreshSourcesList()
+                    Toast.makeText(this, R.string.restore_success, Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Log.e("RssWidgetConfigure", "Failed to restore feed backup", e)
+                    Toast.makeText(this, R.string.restore_failed, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     private fun refreshSourcesList() {
@@ -581,6 +662,9 @@ class RssWidgetConfigureActivity : Activity() {
     }
 }
 
+private const val REQUEST_CREATE_BACKUP = 4101
+private const val REQUEST_OPEN_BACKUP = 4102
+
 enum class ReaderType {
     INTERNAL,
     READER,
@@ -620,6 +704,7 @@ data class WidgetPrefs(
     val readFilterMode: ReadFilterMode = ReadFilterMode.SHOW,
     val activeHoursStart: Int = -1,
     val activeHoursEnd: Int = -1,
+    val bookmarksOnly: Boolean = false,
 )
 
 fun Context.getWidgetPrefs(appWidgetId: Int): WidgetPrefs {
@@ -667,7 +752,8 @@ fun Context.getWidgetPrefs(appWidgetId: Int): WidgetPrefs {
         showRefreshButton = prefs.getBoolean(widgetPrefKey(appWidgetId, "show_refresh_button"), true),
         readFilterMode = readFilterMode,
         activeHoursStart = prefs.getInt(widgetPrefKey(appWidgetId, "active_hours_start"), -1),
-        activeHoursEnd = prefs.getInt(widgetPrefKey(appWidgetId, "active_hours_end"), -1)
+        activeHoursEnd = prefs.getInt(widgetPrefKey(appWidgetId, "active_hours_end"), -1),
+        bookmarksOnly = prefs.getBoolean(widgetPrefKey(appWidgetId, "bookmarks_only"), false)
     )
 }
 
@@ -708,6 +794,7 @@ fun Context.setWidgetPrefs(appWidgetId: Int, prefs: WidgetPrefs) {
         putInt(widgetPrefKey(appWidgetId, "read_filter_mode"), prefs.readFilterMode.ordinal)
         putInt(widgetPrefKey(appWidgetId, "active_hours_start"), prefs.activeHoursStart)
         putInt(widgetPrefKey(appWidgetId, "active_hours_end"), prefs.activeHoursEnd)
+        putBoolean(widgetPrefKey(appWidgetId, "bookmarks_only"), prefs.bookmarksOnly)
 
         // Clear old colors? Or just overwrite.
         prefs.feedColors.forEach { (url, color) ->
@@ -750,6 +837,7 @@ fun Context.deleteWidgetPrefs(appWidgetId: Int) {
         remove(widgetPrefKey(appWidgetId, "read_filter_mode"))
         remove(widgetPrefKey(appWidgetId, "active_hours_start"))
         remove(widgetPrefKey(appWidgetId, "active_hours_end"))
+        remove(widgetPrefKey(appWidgetId, "bookmarks_only"))
 
         prefs.urls.forEach { url ->
             remove(widgetPrefKey(appWidgetId, "color_$url"))

@@ -74,6 +74,18 @@
                     android:alpha="0.7" />
 
                 <ImageButton
+                    android:id="@+id/btn_bookmarks"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="2dp"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/bookmarks_filter"
+                    android:padding="2dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_bookmark_outline"
+                    android:alpha="0.7" />
+
+                <ImageButton
                     android:id="@+id/btn_read_filter"
                     android:layout_width="20dp"
                     android:layout_height="20dp"

@@ -2,6 +2,7 @@ package com.byterdevs.rsswidget.webview
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.util.Log
 import android.view.MotionEvent
@@ -14,26 +15,40 @@ import android.content.ActivityNotFoundException
 import android.os.Build
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.Toast
 import androidx.annotation.RequiresApi
+import com.byterdevs.rsswidget.Bookmark
+import com.byterdevs.rsswidget.BookmarkStore
 import com.byterdevs.rsswidget.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDragHandleView
 
-class BottomSheetWebView(context: Context, activity: Activity, readerable: Boolean) : FrameLayout(context) {
+class BottomSheetWebView(
+    context: Context,
+    activity: Activity,
+    readerable: Boolean,
+    bookmark: Bookmark? = null,
+    appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+) : FrameLayout(context) {
 
     private val mBottomSheetDialog: BottomSheetDialog = BottomSheetDialog(context, R.style.ModalBottomSheetDialog)
     private var mCurrentWebViewScrollY = 0
     private var mDragHandleActive = false
     private var mDismissed = false
     private var readabilityDoneOnce = false
+    private var mArticleBookmark: Bookmark? = bookmark
+    private val mAppWidgetId = appWidgetId
+    private lateinit var mBookmarkButton: ImageButton
 
     init {
         inflateLayout(context)
         setupBottomSheetBehaviour()
         setupWebView(readerable)
         setupListeners(activity)
+        setupSheetActions(activity)
     }
 
     private fun inflateLayout(context: Context) {
@@ -134,6 +149,7 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
                 }
 
                 progressBar.visibility = GONE
+                updateBookmarkIcon()
             }
         }
 
@@ -145,6 +161,72 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
         }
     }
 
+    private fun setupSheetActions(activity: Activity) {
+        mBookmarkButton = findViewById(R.id.btn_bookmark)
+        val shareButton = findViewById<ImageButton>(R.id.btn_share)
+
+        mBookmarkButton.setOnClickListener {
+            val bookmark = buildCurrentBookmark() ?: return@setOnClickListener
+            val bookmarked = BookmarkStore.toggle(context, bookmark)
+            updateBookmarkIcon()
+            Toast.makeText(
+                context,
+                if (bookmarked) R.string.bookmark_added else R.string.bookmark_removed,
+                Toast.LENGTH_SHORT
+            ).show()
+            if (mAppWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                AppWidgetManager.getInstance(context)
+                    .notifyAppWidgetViewDataChanged(mAppWidgetId, R.id.widget_list)
+            }
+        }
+
+        shareButton.setOnClickListener {
+            val bookmark = buildCurrentBookmark() ?: return@setOnClickListener
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, bookmark.title)
+                putExtra(Intent.EXTRA_TEXT, bookmark.link)
+            }
+            try {
+                activity.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.share_via)))
+            } catch (e: ActivityNotFoundException) {
+                // No share target available
+            }
+        }
+        updateBookmarkIcon()
+    }
+
+    private fun currentArticleUrl(): String? {
+        val webView = findViewById<ObservableWebView>(R.id.webView)
+        val current = webView.url
+        return if (!current.isNullOrBlank() && !current.startsWith("about:")) {
+            current
+        } else {
+            mArticleBookmark?.link
+        }
+    }
+
+    private fun buildCurrentBookmark(): Bookmark? {
+        val url = currentArticleUrl() ?: return null
+        val webView = findViewById<ObservableWebView>(R.id.webView)
+        val currentTitle = webView.title?.takeIf { it.isNotBlank() }
+        val base = mArticleBookmark
+        return if (base != null && base.link == url) {
+            base.copy(title = currentTitle ?: base.title.ifBlank { url })
+        } else {
+            Bookmark(title = currentTitle ?: url, link = url)
+        }
+    }
+
+    private fun updateBookmarkIcon() {
+        if (!::mBookmarkButton.isInitialized) return
+        val link = currentArticleUrl()
+        val bookmarked = link != null && BookmarkStore.isBookmarked(context, link)
+        mBookmarkButton.setImageResource(
+            if (bookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark_outline
+        )
+    }
+
     private fun setupListeners(activity: Activity) {
         mBottomSheetDialog.setOnDismissListener {
             Log.d("BottomSheetWebView", "finish")
@@ -154,8 +236,12 @@ class BottomSheetWebView(context: Context, activity: Activity, readerable: Boole
     }
 
     fun showWithUrl(url: String) {
+        if (mArticleBookmark == null) {
+            mArticleBookmark = Bookmark(title = url, link = url)
+        }
         findViewById<ObservableWebView>(R.id.webView).loadUrl(url)
         mBottomSheetDialog.show()
+        updateBookmarkIcon()
     }
 
     fun close() {

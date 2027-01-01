@@ -73,6 +73,18 @@ class RssWidgetProvider : AppWidgetProvider() {
                 WorkManager.getInstance(context).enqueue(workRequest)
                 Log.d("RssWidgetProvider", "onReceive: Enqueued worker for refresh")
             }
+        } else if (intent.action == ACTION_TOGGLE_BOOKMARKS) {
+            val appWidgetId = intent.getIntExtra(
+                AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID
+            )
+            Log.d("RssWidgetProvider", "onReceive: ACTION_TOGGLE_BOOKMARKS id=$appWidgetId")
+            if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                val prefs = context.getWidgetPrefs(appWidgetId)
+                val updatedPrefs = prefs.copy(bookmarksOnly = !prefs.bookmarksOnly)
+                context.setWidgetPrefs(appWidgetId, updatedPrefs)
+                updateAppWidget(context, AppWidgetManager.getInstance(context), appWidgetId)
+                AppWidgetManager.getInstance(context).notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_list)
+            }
         } else if (intent.action == ACTION_TOGGLE_READ_FILTER) {
             val appWidgetId = intent.getIntExtra(
                 AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID
@@ -95,6 +107,7 @@ class RssWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_TOGGLE_READ_FILTER = "com.byterdevs.rsswidget.ACTION_TOGGLE_READ_FILTER"
+        const val ACTION_TOGGLE_BOOKMARKS = "com.byterdevs.rsswidget.ACTION_TOGGLE_BOOKMARKS"
 
         fun updateAppWidget(
             context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int
@@ -183,6 +196,30 @@ class RssWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
             )
             views.setOnClickPendingIntent(R.id.btn_refresh, refreshPendingIntent)
+
+            views.setImageViewResource(
+                R.id.btn_bookmarks,
+                if (prefs.bookmarksOnly) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark_outline
+            )
+            views.setContentDescription(
+                R.id.btn_bookmarks,
+                context.getString(if (prefs.bookmarksOnly) R.string.bookmarks_show else R.string.bookmarks_hide)
+            )
+            views.setViewVisibility(
+                R.id.btn_bookmarks,
+                if (showHeader) android.view.View.VISIBLE else android.view.View.GONE
+            )
+            val bookmarksIntent = Intent(context, RssWidgetProvider::class.java).apply {
+                action = ACTION_TOGGLE_BOOKMARKS
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            }
+            val bookmarksPendingIntent = PendingIntent.getBroadcast(
+                context,
+                appWidgetId + 300000,
+                bookmarksIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.btn_bookmarks, bookmarksPendingIntent)
 
             val (readFilterIcon, readFilterDesc) = when (prefs.readFilterMode) {
                 ReadFilterMode.SHOW -> Pair(R.drawable.ic_read_show, R.string.read_filter_show)
